@@ -1,15 +1,24 @@
 'use strict';
 // ===== Falas, vozes e conversas =====
-// Para usar gravações de verdade: coloque o arquivo na pasta do jogo e escreva aqui, por exemplo:
+// Para usar gravações de verdade: coloque o arquivo na pasta vozes/ e escreva aqui, por exemplo:
 // 'fern-ultimate': 'vozes/fern-ultimate.mp3'
+// Arquivo que faltar não atrapalha: a ultimate usa a voz do computador e as outras falas ficam só na legenda.
 var GRAVACOES = {};
+// falas comuns que podem ter gravação: texto do jogo e nome da gravação
+const FALA_GRAVADA = {
+  fern: {
+    'Equipe, comigo! Hoje sou eu quem comanda.': 'comando', 'Você manda, capitão. Eu abro o caminho.': 'capitao', 'NÃO É SAMAMBAIA!': 'samambaia', 'Bem-vindo ao clube.': 'clube', 'A sua também não te escuta?': 'escuta',
+    'Fica atrás de mim, Glilda.': 'glilda', 'Ela me deixou a parte divertida.': 'divertida', 'Espalhem-se e usem a cobertura!': 'cobertura', 'Harry! Lute com a gente.': 'harry', 'Um a menos. Faltam quatro.': 'faltam',
+    'Acabou, Zuckie.': 'zuckie', 'O próximo está na torre do Harry. Vamos!': 'torre', 'Ele vai voltar. E nós vamos estar prontos.': 'prontos', 'Quebrem os escudos ou ataquem pelas costas!': 'escudos'
+  }
+};
 var PRONUNCIA = { 'MEGA FIRE': 'Mega Fáier', 'Mega Fire': 'Mega Fáier', Fraslayer: 'Frésleyer', Hyneon: 'Hineom', Garraveloz: 'Garra Velóz', Shurick: 'Xúrik', Felix: 'Félix', Viraka: 'Viráka', 'Shadow Blade': 'Xédou Bleid', 'Lang Chang': 'Lang Tchang', Peter: 'Píter', Lix: 'Liks', 'Clock Clock': 'Clók Clók', Neal: 'Níal', Zuckie: 'Zâki', Void: 'Vóid', Fern: 'Férn', Max: 'Méks', TROCA: 'troca', ELEMENTAL: 'elementál', Aposto: 'Apósto', SOCO: 'soco', 'ATÔMICO': 'atômico', ISTO: 'isto', FINALMENTE: 'finalmente' };
 var VOZES = { megafire: [1.35, 1.15, 0], fern: [.85, 1.05, 0], glilda: [1.15, 1.15, 1], garraveloz: [1.4, 1.3, 0], lang: [.8, .9, 0], shurick: [.95, 1, 1], felix: [1.2, 1.25, 0], max: [.95, 1, 0], viraka: [.75, 1.05, 0], cientista: [1.25, 1.2, 0], fraslayer: [.8, .9, 0], hyneon: [1.45, 1.15, 1], mira: [1.05, 1.05, 1], shadow: [.65, .92, 0], peter: [1.05, 1.02, 0], slicer: [.1, .8, 0], lix: [1, 1.02, 1], clock: [.7, 1, 0], neal: [1.1, 1.3, 0], zuckie: [.4, .95, 0], arauto: [.45, .88, 0], espectro: [.6, .95, 0], void: [.3, .82, 0] };
 const NOMES = Object.assign({ slicer: 'Slicer', trovao: 'O Trovão', fogo: 'O Fogo', solar: 'O Solar', planta: 'O Planta', gelo: 'O Gelo', vento: 'O Vento', terra: 'O Terra' }, Object.fromEntries(Object.entries(H).map(([k, v]) => [k, v.nome])), Object.fromEntries(Object.entries(V).map(([k, v]) => [k, v.nome])));
 const corDe = id => (H[id] || V[id] || EL[id] || { cor: id === 'slicer' ? '#ffcf1f' : '#ffffff' }).cor;
 const Falas = {
   fila: [], at: null, ditas: new Set(), t: 0,
-  mostra(o) { this.at = o; o.t = o.d || Math.max(1.7, .9 + o.texto.length * .052); const e = $('#legenda'); e.innerHTML = o.id ? `<b style="color:${corDe(o.id)}">${esc(NOMES[o.id] || o.id)}</b><span>${esc(o.texto)}</span>` : `<span class="dica">${esc(o.texto)}</span>`; e.classList.add('on'); if (o.voz) Voz.fala(o.id, o.texto, o.voz); },
+  mostra(o) { this.at = o; o.t = o.d || Math.max(1.7, .9 + o.texto.length * .052); const e = $('#legenda'); e.innerHTML = o.id ? `<b style="color:${corDe(o.id)}">${esc(NOMES[o.id] || o.id)}</b><span>${esc(o.texto)}</span>` : `<span class="dica">${esc(o.texto)}</span>`; e.classList.add('on'); if (o.voz) Voz.fala(o.id, o.texto, o.voz); else { const k = FALA_GRAVADA[o.id] && FALA_GRAVADA[o.id][o.texto]; if (k && Voz.grava(o.id + '-' + k)) o.t = Math.max(o.t, Voz.at.buffer.duration + .2); } },
   diz(id, texto, o = {}) { const f = Object.assign({ id, texto, p: 1 }, o); if (this.at && f.p > this.at.p) { this.mostra(f); } else if (!this.at) this.mostra(f); else if (this.fila.length < 8) this.fila.push(f); },
   seq(L, ch) { if (ch) { if (this.ditas.has(ch)) return false; this.ditas.add(ch); } for (const [id, t] of L) this.diz(id, t); return true; },
   uma(id, t) { return this.seq([[id, t]], id + t); },

@@ -84,7 +84,7 @@ function golpe(u, o) { // corpo a corpo em leque
   const L = [], f = frente(u); let n = 0; const es = inimigos(u).map(e => ({ e, d: distXZ(u.pos, e.pos) - e.r })).filter(x => x.d < o.r && Math.abs(u.pos.y - x.e.pos.y) < 2.6).sort((a, b) => a.d - b.d);
   for (const { e, d } of es) { const v = e.pos.clone().sub(u.pos).setY(0).normalize(); if (d > .5 && v.dot(f) < (o.ang === undefined ? .35 : o.ang)) continue; if (o.max && n >= o.max) break; n++; let k = o.dmg; const costas = frente(e).dot(v) > .4; if (o.costas && costas) k *= o.costas; dano(e, k, u, { emp: o.emp, crit: o.costas && costas }); if (o.fn) o.fn(e, k); FX.faiscas(centro(e).lerp(centro(u), .2), o.cor || '#ffffff', o.fa || 7, 5, .28, .13); L.push(e); }
   if (n && u === G.ctrl) { const k = clamp(o.dmg / 60, .5, 1.4); u.hs = .05 * k; for (const e of L) e.hs = .07 * k; treme(.07 * k); } // no impacto tudo segura por um instante
-  if (n) Som.toca(o.som || (o.dmg >= 48 ? 'pesado' : 'soco')); else Som.toca('corte', .4); return L;
+  if (n) Som.toca(o.som || (o.dmg >= 48 ? 'pesado' : 'soco')); else Som.toca(o.ar || 'corte', .4); return L;
 }
 // projéteis
 const MATP = {}; const matP = (c, k = 2.4) => MATP[c + k] || (MATP[c + k] = new THREE.MeshBasicMaterial({ color: C(c).clone().multiplyScalar(k) })), matS = c => MATP['s' + c] || (MATP['s' + c] = new THREE.MeshStandardMaterial({ color: C(c), roughness: .5, metalness: .3 }));

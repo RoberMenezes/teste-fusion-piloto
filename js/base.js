@@ -151,7 +151,7 @@ function mecha(raiz, dir, comp, larg, queda = 0, lado = null, n = 5) {
 const Som = {
   ctx: null, vol: .5, mudo: false, voz: true,
   ligar() { if (!this.ctx) { try { const A = window.AudioContext || window.webkitAudioContext; this.ctx = new A(); this.out = this.ctx.createGain(); this.out.gain.value = this.mudo ? 0 : this.vol; const c = this.ctx.createDynamicsCompressor(); this.out.connect(c); c.connect(this.ctx.destination); const b = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.ruido = b; } catch (e) { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
-  alternar() { this.mudo = !this.mudo; if (this.out) this.out.gain.value = this.mudo ? 0 : this.vol; if (this.mudo && window.speechSynthesis) speechSynthesis.cancel(); return this.mudo; },
+  alternar() { this.mudo = !this.mudo; if (this.out) this.out.gain.value = this.mudo ? 0 : this.vol; if (this.mudo) Voz.cala(); return this.mudo; },
   tom(f0, f1, d, v = .2, tipo = 'sine', at = 0) { if (!this.ctx) return; const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = tipo; o.frequency.setValueAtTime(Math.max(20, f0), t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + .02); },
   chiado(f0, f1, d, v = .2, q = 1, tipo = 'lowpass', at = 0) { if (!this.ctx) return; const t = this.ctx.currentTime + at, s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter(); s.buffer = this.ruido; s.loop = true; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + d + .02); },
   ult: {},
@@ -170,11 +170,16 @@ const Som = {
 
 // ===== Voz do computador (ou gravação, quando existir em GRAVACOES) =====
 const Voz = {
+  bufs: {}, at: null,
+  carrega() { for (const k in GRAVACOES) Som.leArq(GRAVACOES[k]).then(b => { // iguala o volume das gravações: mede só os trechos com voz
+    const d = b.getChannelData(0), n = b.sampleRate * .05 | 0, L = []; let m = 0; for (let i = 0; i + n < d.length; i += n) { let s = 0; for (let j = i; j < i + n; j++) { s += d[j] * d[j]; m = Math.max(m, Math.abs(d[j])); } L.push(Math.sqrt(s / n)); }
+    L.sort((x, y) => y - x); const r = L[L.length * .3 | 0] || .1; this.bufs[k] = { b, g: Math.min(.2 / Math.max(r, .01), .95 / Math.max(m, .05), 4) }; }).catch(() => { }); },
+  grava(k) { const o = this.bufs[k]; if (!o || !Som.ctx || !Som.voz || Som.mudo) return false; this.cala(); const c = Som.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = o.b; g.gain.value = o.g * 1.6; s.connect(g); g.connect(Som.out); s.start(); this.at = s; return true; },
+  cala() { if (this.at) { try { this.at.stop(); } catch (e) { } this.at = null; } if (window.speechSynthesis) speechSynthesis.cancel(); },
   lista: [], pronta() { try { const v = speechSynthesis.getVoices(); this.lista = v.filter(x => /^pt[-_]BR/i.test(x.lang)); if (!this.lista.length) this.lista = v.filter(x => /^pt/i.test(x.lang)); } catch (e) { } },
   fala(id, texto, chave) {
     if (!Som.voz || Som.mudo) return;
-    const arq = window.GRAVACOES && GRAVACOES[id + '-' + (chave || 'ultimate')];
-    if (arq) { try { const a = new Audio(arq); a.play().catch(() => { }); return; } catch (e) { } }
+    if (this.grava(id + '-' + (chave || 'ultimate'))) return; // sem gravação, usa a voz do computador
     if (!window.speechSynthesis) return;
     if (!this.lista.length) this.pronta();
     let t = texto; for (const k in PRONUNCIA) t = t.split(k).join(PRONUNCIA[k]);

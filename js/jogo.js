@@ -136,7 +136,7 @@ function soltaTudo() { for (const k in T0) T0[k] = false; J.atira = false; J.zoo
 function prendeMouse() { if (J.tq || J.auto) return; try { const p = tela.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function soltaMouse() { soltaTudo(); if (document.pointerLockElement) { J.solt = 1; document.exitPointerLock(); } }
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { if (noJogo() && !J.solt) pausa(); J.solt = 0; } });
-function pausa() { if (!noJogo()) return; J.modo = 'pausa'; soltaMouse(); if (window.speechSynthesis) speechSynthesis.cancel(); $('#pausa').hidden = false; }
+function pausa() { if (!noJogo()) return; J.modo = 'pausa'; soltaMouse(); Voz.cala(); $('#pausa').hidden = false; }
 function despausa() { $('#pausa').hidden = true; J.modo = 'luta'; prendeMouse(); }
 const MAPA_HAB = { KeyE: 'e', KeyQ: 'q', KeyC: 'c' };
 const pctUlt = u => Math.floor((1 - u.cd.x / CARGA[u.papel]) * 100 + 1e-6);
