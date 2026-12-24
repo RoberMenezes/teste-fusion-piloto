@@ -20,22 +20,39 @@ const tintas = {};
 let TROCA_COR = null; // quando ligada, muda as cores de quem está sendo modelado (Reverso, golem azul, fera vermelha)
 function T(c, r = .8, m = 0, e = 0) { if (TROCA_COR) c = TROCA_COR(c, e); const k = c + '|' + r + '|' + m + '|' + e; return tintas[k] || (tintas[k] = { c: C(c), r, m, e }); }
 
+// ----- qualidade: 0 Baixa, 1 Média, 2 Alta -----
+// px: pontos na tela; dpr: nitidez máxima; dq: detalhe dos corpos; som: sombra; luz: luzes dos golpes; lim: segundos por quadro que fazem baixar a nitidez
+const QUALIS = [
+  { n: 'Baixa', t: 'Leve, para celular. Meta de 30 FPS.', px: 5.2e5, dpr: 1.25, num: 1.25, dq: .42, fios: .5, som: 1024, luz: 1, amostras: 0, brilho: 0, lim: .036, qmin: .6 },
+  { n: 'Média', t: 'Equilíbrio, para celular forte ou computador simples.', px: 1e6, dpr: 1.5, num: 1.5, dq: .65, fios: .75, som: 1024, luz: 2, amostras: 2, brilho: 4, lim: .029, qmin: .55 },
+  { n: 'Alta', t: 'O melhor visual, para computador.', px: 1.7e6, dpr: 1.5, num: 2, dq: 1, fios: 1, som: 2048, luz: 3, amostras: 4, brilho: 2, lim: .029, qmin: .5 }];
+const CELULAR = !!(window.matchMedia && matchMedia('(hover:none) and (pointer:coarse)').matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+let QL = CELULAR ? 0 : 2, qualAuto = true;
+try { const n = localStorage.getItem('tfpiloto_qualidade'); if (n !== null && QUALIS[+n]) { QL = +n; qualAuto = false; } } catch (e) { }
+let QC = QUALIS[QL];
+// ruído pronto em uma imagem de 256 x 256: consultar é muito mais leve que calcular em cada ponto da tela
+const TEX_R = { value: null }; // preenchida em jogo.js, pela placa de vídeo, com a mesma conta de sempre
+
 function matCorpo(o = {}) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, o));
-  m.userData.flash = { value: new THREE.Vector4(0, 0, 0, 0) };
+  m.defines.QL = QL; m.userData.flash = { value: new THREE.Vector4(0, 0, 0, 0) };
   m.onBeforeCompile = s => {
-    s.uniforms.uFlash = m.userData.flash;
+    s.uniforms.uFlash = m.userData.flash; s.uniforms.tR = TEX_R;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 mat; varying vec3 vMt; varying vec3 vOp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat; vOp=position;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vMt; varying vec3 vOp; uniform vec4 uFlash;
+varying vec3 vMt; varying vec3 vOp; uniform vec4 uFlash; uniform sampler2D tR;
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 r=texture2D(tR,(i.xy+vec2(37.,17.)*i.z+f.xy+.5)/256.).rg;return mix(r.x,r.y,f.z);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float nA=ns(vOp*22.), nB=ns(vOp*vec3(190.,120.,190.));
+float nA=ns(vOp*22.);
+#if QL>0
+float nB=ns(vOp*vec3(190.,120.,190.));
+#else
+float nB=.5;
+#endif
 diffuseColor.rgb=max(diffuseColor.rgb,vec3(0.));diffuseColor.rgb*=.84+.2*nA+.1*nB*vMt.x;
 float pele=clamp(-vMt.y*50.,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,pow(diffuseColor.rgb,vec3(1.04,1.16,1.2))*.93,pele);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -50,8 +67,10 @@ reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*hemisphereLights[0].s
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMt.x+(nA-.5)*.18,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(vMt.y,0.,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#if QL>0
 normal=normalize(normal+(vec3(nB,ns(vOp*170.+9.),nA)-.5)*.2*vMt.x);
-{float pn=smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}`)
+{float pn=smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
+#endif`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vMt.z+uFlash.rgb*uFlash.a;');
   };
   return m;
@@ -88,7 +107,7 @@ class Molde {
 // Superfície suave entre seções [y, largura, profundidade, z, x]
 let DET = 1; // detalhe das malhas (soldados usam menos)
 function loft(sec, o = {}) {
-  const nu = Math.max(7, Math.round((o.nu || 26) * DET)), nv = Math.max(2, Math.round((o.nv || 20) * DET)), a0 = o.a0 || 0, a1 = o.a1 === undefined ? TAU : o.a1, e = 2 / (o.pow || 2.2);
+  const nu = Math.max(7, Math.round((o.nu || 26) * DET * QC.dq)), nv = Math.max(2, Math.round((o.nv || 20) * DET * QC.dq)), a0 = o.a0 || 0, a1 = o.a1 === undefined ? TAU : o.a1, e = 2 / (o.pow || 2.2);
   const S = sec.map(s => [s[0], s[1], s[2], s[3] || 0, s[4] || 0]), pos = [], idx = [], fechado = o.a1 === undefined;
   const linhas = [];
   const at = t => {
@@ -110,7 +129,7 @@ function loft(sec, o = {}) {
 }
 const GEO = {};
 const geo = (k, f) => GEO[k] || (GEO[k] = f());
-const esfera = (d0 = 14, d = Math.max(7, Math.round(d0 * DET))) => geo('e' + d, () => new THREE.SphereGeometry(1, d, Math.max(6, d * .7 | 0)));
+const esfera = (d0 = 14, d = Math.max(7, Math.round(d0 * DET * QC.dq))) => geo('e' + d, () => new THREE.SphereGeometry(1, d, Math.max(6, d * .7 | 0)));
 const caixa = () => geo('cx', () => new THREE.BoxGeometry(1, 1, 1));
 const cone = (n = 10) => geo('co' + n, () => new THREE.ConeGeometry(1, 1, n));
 const cil = (n = 14, k = 1) => geo('ci' + n + '_' + k, () => new THREE.CylinderGeometry(k, 1, 1, n));

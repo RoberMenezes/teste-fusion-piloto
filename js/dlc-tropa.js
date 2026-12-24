@@ -2,7 +2,7 @@
 // ===== A tropa do Imperador: 200 soldados ao mesmo tempo =====
 // Todos existem de verdade (vida, golpes, movimento). Os mais perto da câmera usam o boneco completo;
 // os outros são desenhados juntos, com um corpo leve já "congelado" em cada pose do movimento.
-const TROPA_N = 200, PERTO_N = 10;
+const TROPA_N = 200, PERTO_N = 10, pertoN = () => QL ? PERTO_N : 5; // na Baixa, menos bonecos completos por perto
 const TROPAS = {}, ASSA = { imperio: { forja: () => FORJA.cavaleiro(2), cheio: 'imperio' } }; // um "molde" por tipo de tropa
 function enxuga(g, cel) { // junta vértices vizinhos: o mesmo corpo com poucos triângulos
   const A = g.attributes, ix = g.index, n = ix ? ix.count : A.position.count, de = new Map(), V = [], re = new Int32Array(A.position.count).fill(-1);
@@ -53,7 +53,7 @@ function passoTropa(dt) {
   const A = Object.values(TROPAS); if (!A.length) return; const L = G.sold.filter(s => s.tropa && !s.morto && !s.amigo);
   if ((tTropa -= dt) <= 0) { // quem está perto da câmera ganha o corpo completo
     tTropa = .2; const d = cam.getWorldDirection(new THREE.Vector3()), c = cam.position, no = s => { const x = s.pos.x - c.x, z = s.pos.z - c.z, k = Math.hypot(x, z); return k + (x * d.x + z * d.z < -.5 ? 12 : 0) - (s.rig.leve ? 0 : 1.6); }, O = L.filter(s => ASSA[s.sub].cheio && !s.oculto).map(s => [no(s), s]).sort((a, b) => a[0] - b[0]);
-    O.forEach(([, s], i) => { if (i >= PERTO_N && !s.rig.leve) trocaCorpo(s, rigLeve()); }); O.forEach(([, s], i) => { if (i < PERTO_N && s.rig.leve) trocaCorpo(s, rigInv(ASSA[s.sub].cheio)); });
+    O.forEach(([, s], i) => { if (i >= pertoN() && !s.rig.leve) trocaCorpo(s, rigLeve()); }); O.forEach(([, s], i) => { if (i < pertoN() && s.rig.leve) trocaCorpo(s, rigInv(ASSA[s.sub].cheio)); });
   }
   for (const R0 of A) { for (const p of R0.P) for (const m of p) m.count = 0; R0.q = 0; }
   for (const s of L) if (s.rig.leve && !s.oculto) {

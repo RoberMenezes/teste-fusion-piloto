@@ -43,10 +43,10 @@ function cabeca1(M, o) {
 const claro = (h, k_) => { const c = C(h).clone().multiplyScalar(k_ || 1.45).add(new THREE.Color(.006, .006, .006)); c.r = Math.min(1, c.r); c.g = Math.min(1, c.g); c.b = Math.min(1, c.b); return c.convertLinearToSRGB(); };
 function cabelo(M, o) {
   const k = Object.assign({ cor: '#191516', n: 120, comp: .085, larg: .019, esp: .5, queda: .5, dir: [.1, .3, -1], var: .35, franja: 0, atras: -.5, lados: -.12, testa: .5 }, o), c1 = T(k.cor, .62), c2 = T('#' + claro(k.cor, k.curto && 1.22).getHexString(), .42), c3 = k.cor2 && T(k.cor2, .5, 0, k.brilho2 || 0);
-  if (k.curto) Object.assign(k, { n: k.nC || 1150, comp: k.curto * 1.25, larg: .0068, esp: .02, queda: 0, var: .2, nuca: 1.5, liso: 1, compFr: k.franja ? .05 : 0, franja: 0, compF: d => d.y > .3 ? 1.15 : d.y > 0 ? .9 : .6 });
+  if (k.curto) Object.assign(k, { n: k.nC || 1150, comp: k.curto * 1.25, larg: .0068, esp: .02, queda: 0, var: .2, nuca: 1.5, liso: 1, compFr: k.franja ? .05 : 0, franja: 0, compF: d => d.y > .3 ? 1.15 : d.y > 0 ? .9 : .6 }); if (QC.fios < 1) { k.n = Math.round(k.n * QC.fios); k.larg /= Math.sqrt(QC.fios); } // menos fios, mais largos
   let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const corta = d => (d.z > .1 && d.y < k.testa - Math.abs(d.x) * .12) || (Math.abs(d.x) > .55 && d.z > -.25 && d.y < k.lados) || d.y < k.atras;
-  const cap = new THREE.SphereGeometry(1, 60, 44).toNonIndexed(), P = cap.attributes.position, out = [], a = v3(), b = v3(), c = v3();
+  const cap = new THREE.SphereGeometry(1, QL ? 60 : 36, QL ? 44 : 26).toNonIndexed(), P = cap.attributes.position, out = [], a = v3(), b = v3(), c = v3();
   for (let i = 0; i < P.count; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2); const m = a.clone().add(b).add(c).normalize(); if (corta(m)) continue; for (const q of [a, b, c]) { const z = deforma(q.clone().normalize()).multiplyScalar(k.curto ? 1.075 : 1.045); out.push(z.x, z.y, z.z); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); M.add(g, c1);
   const tinta = d => c3 && (k.onde ? k.onde(d, R) : R() < .3) ? c3 : R() < .3 ? c2 : c1;

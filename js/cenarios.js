@@ -1,17 +1,19 @@
 'use strict';
 // ===== As 5 fases: Nova York destruída =====
-const GLSL_RUIDO = `
+const GLSL_CONTA = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+7.1;a*=.5;}return s;}
 vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 float racha(vec2 p){p+=vec2(n2(p*2.3),n2(p*2.3+9.))*.5;vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);float d=length(g+h22(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`;
+const GLSL_IMAGEM = 'uniform sampler2D tR;' + GLSL_CONTA.replace(/float n2\(vec2 x\)\{.*\}/, 'float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture2D(tR,(i+f+.5)/256.).r;}').replace(/vec2 h22\(vec2 p\)\{.*\}/, 'vec2 h22(vec2 p){return texture2D(tR,(p+.5)/256.).ba;}'); // o mesmo desenho, consultado na imagem pronta
+const ruido = fino => fino && QL > 1 ? 'uniform sampler2D tR;' + GLSL_CONTA : QL ? GLSL_IMAGEM : GLSL_IMAGEM.replace('i<4', 'i<2').replace('return s;', 'return s*1.25;');
 function matCena(piso = 0, forca = .5) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 }; m.customProgramCacheKey = () => 'cena' + piso;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 }; const ql = QL; m.defines.QL = ql; m.customProgramCacheKey = () => 'cena' + piso + 'q' + ql;
   m.onBeforeCompile = s => {
-    s.uniforms.uT = m.userData.t; s.uniforms.uF = { value: forca }; s.defines = Object.assign(s.defines || {}, { PISO: piso });
+    s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t; s.uniforms.uF = { value: forca }; s.defines = Object.assign(s.defines || {}, { PISO: piso });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');
-    s.fragmentShader = '#define PISO ' + piso + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;uniform float uF;' + GLSL_RUIDO)
+    s.fragmentShader = '#define PISO ' + piso + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;uniform float uF;' + ruido())
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 aw=abs(vWn);vec2 uvw=aw.y>.6?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);bool chao=PISO<9&&vWn.y>.7&&vWp.y<.12;
 float g1=fbm(uvw*.55),g2=n2(uvw*9.),junta=0.,poca=0.,rr=1.;
@@ -41,18 +43,22 @@ vec2 bq;float ta;if(aw.y>.6){bq=vWp.xz/vec2(2.3,1.7);ta=.05;bq.x+=.5*mod(floor(b
 vec2 id=floor(bq),fb=abs(fract(bq)-.5)+.03*n2(uvw*5.);float jb=smoothstep(.5-ta*.62,.5-ta*.12,fb.x*(aw.y>.6?1.:1.06))+smoothstep(.5-ta,.5-ta*.3,fb.y);jb=clamp(jb,0.,1.);float tn=h21(id+7.);
 diffuseColor.rgb*=.66+.62*tn;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.92,.8),step(.7,h21(id+31.)));diffuseColor.rgb*=.8+.35*n2(uvw*26.);diffuseColor.rgb*=1.-.74*jb;}
 #endif
-float mk=smoothstep(.62-.2*uF,.75,fbm(vWp.xz*.13+11.)),rk=chao?1.-smoothstep(.0,.05,racha(vWp.xz*.33)):0.;float brilhoR=rk*mk*uF*2.;diffuseColor.rgb*=1.-.8*rk*mk;`)
+float mk=smoothstep(.62-.2*uF,.75,fbm(vWp.xz*.13+11.)),rk=0.;
+#if QL>0
+rk=chao?1.-smoothstep(.0,.05,racha(vWp.xz*.33)):0.;
+#endif
+float brilhoR=rk*mk*uF*2.;diffuseColor.rgb*=1.-.8*rk*mk;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(mix(vMt.x+(g2-.5)*.2,.07,poca),.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(n2(uvw*14.),n2(uvw*14.+5.),n2(uvw*14.+9.))-.5)*.28*vMt.x*(1.-poca));')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if QL>0\nnormal=normalize(normal+(vec3(n2(uvw*14.),n2(uvw*14.+5.),n2(uvw*14.+9.))-.5)*.28*vMt.x*(1.-poca));\n#endif')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vMt.z+vec3(.42,.06,1.)*brilhoR*(1.3+.5*sin(uT*1.7+vWp.x*.4+vWp.z*.3));');
   }; return m;
 }
 function matPredio(o = {}) { // janelas desenhadas pelo shader
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }); m.userData.t = { value: 0 };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }); m.defines.QL = QL; m.userData.t = { value: 0 };
   m.onBeforeCompile = s => {
-    s.uniforms.uT = m.userData.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;' + GLSL_RUIDO)
+    s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;' + ruido())
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 aw=abs(vWn);vec2 uw=aw.x>aw.z?vWp.zy:vWp.xy;vec2 cel=vec2(2.1,3.3);vec2 id=floor(uw/cel),q=fract(uw/cel);float jan=aw.y>.5||vMt.y>.5?0.:step(.16,q.x)*step(q.x,.84)*step(.2,q.y)*step(q.y,.82);
 float hh=h21(id+floor(vWp.xz*.02)*.0+vMt.x*13.);float suj=fbm(uw*.12);diffuseColor.rgb*=mix(1.1,.5,smoothstep(.3,.8,suj));float quebr=step(.8,h21(id+3.3));float cx=abs(q.x-.5);float moldura=jan*max(step(.31,cx),max(step(abs(q.y-.5),.018),step(cx,.02)));float pers=jan*step(1.-h21(id+7.7)*.75,(q.y-.2)/.62)*step(.45,h21(id+5.1));if(aw.y<.5&&vMt.y<.5){diffuseColor.rgb*=1.-.35*smoothstep(.0,.06,.06-abs(q.y-.06));diffuseColor.rgb*=.94+.12*n2(uw*vec2(3.,9.));}
@@ -62,13 +68,13 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.03,.036,.05)*(1.-.7*quebr),vec3(
   }; return m;
 }
 function matAgua(cor = '#0a1a22') {
-  const m = new THREE.MeshStandardMaterial({ color: C(cor), roughness: .05, metalness: .1, transparent: true, opacity: .8 }); m.userData.t = { value: 0 };
-  m.onBeforeCompile = s => { s.uniforms.uT = m.userData.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;uniform float uT;' + GLSL_RUIDO).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 w=vWp.xz;float e=.12;float k=exp(-length(vViewPosition)*.018);float a0=fbm(w*.9+uT*.25)+.5*fbm(w*2.1-uT*.3);float a1=fbm((w+vec2(e,0.))*.9+uT*.25)+.5*fbm((w+vec2(e,0.))*2.1-uT*.3);float a2=fbm((w+vec2(0.,e))*.9+uT*.25)+.5*fbm((w+vec2(0.,e))*2.1-uT*.3);normal=normalize(normal+(viewMatrix*vec4(a0-a1,0.,a0-a2,0.)).xyz*.55*k);'); };
+  const m = new THREE.MeshStandardMaterial({ color: C(cor), roughness: .05, metalness: .1, transparent: true, opacity: .8 }); m.defines.QL = QL; m.userData.t = { value: 0 };
+  m.onBeforeCompile = s => { s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;uniform float uT;' + ruido(1)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 w=vWp.xz;float e=.12;float k=exp(-length(vViewPosition)*.018);float a0=fbm(w*.9+uT*.25)+.5*fbm(w*2.1-uT*.3);float a1=fbm((w+vec2(e,0.))*.9+uT*.25)+.5*fbm((w+vec2(e,0.))*2.1-uT*.3);float a2=fbm((w+vec2(0.,e))*.9+uT*.25)+.5*fbm((w+vec2(0.,e))*2.1-uT*.3);normal=normalize(normal+(viewMatrix*vec4(a0-a1,0.,a0-a2,0.)).xyz*.55*k);'); };
   return m;
 }
 function ceu(alto, baixo, roxo, rasgo = 0, sol = [0, .3, -1]) {
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 }, A: { value: C(alto) }, B: { value: C(baixo) }, k: { value: roxo }, rg: { value: rasgo }, s: { value: v3(...sol).normalize() } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 d;uniform float t,k,rg;uniform vec3 A,B,s;' + GLSL_RUIDO + `void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(B,A,pow(y,.5));vec2 q=n.xz/(y+.22);float f=fbm(q*1.1+t*.012),g=fbm(q*2.6-t*.02+f);float nv=smoothstep(.36,.78,f*.65+g*.4);c=mix(c,B*.35+vec3(.02,.018,.026),nv*.75*smoothstep(-.02,.2,n.y));c+=B*pow(max(dot(n,s),0.),9.)*.9;c+=vec3(.3,.05,.62)*k*pow(g,2.4)*1.5*smoothstep(0.,.3,n.y);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { tR: TEX_R, t: { value: 0 }, A: { value: C(alto) }, B: { value: C(baixo) }, k: { value: roxo }, rg: { value: rasgo }, s: { value: v3(...sol).normalize() } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec3 d;uniform float t,k,rg;uniform vec3 A,B,s;' + ruido() + `void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(B,A,pow(y,.5));vec2 q=n.xz/(y+.22);float f=fbm(q*1.1+t*.012),g=fbm(q*2.6-t*.02+f);float nv=smoothstep(.36,.78,f*.65+g*.4);c=mix(c,B*.35+vec3(.02,.018,.026),nv*.75*smoothstep(-.02,.2,n.y));c+=B*pow(max(dot(n,s),0.),9.)*.9;c+=vec3(.3,.05,.62)*k*pow(g,2.4)*1.5*smoothstep(0.,.3,n.y);
 if(rg>0.){float r=racha(q*.75+4.),z=smoothstep(.7,.0,length(q-vec2(0.,-1.1))*.55);float l=1.-smoothstep(0.,.1,r);c=mix(c,vec3(.015,.0,.03),smoothstep(.32,.7,z)*.9*rg);c+=vec3(.7,.2,1.6)*l*z*rg*1.8;}
 float r2=1.-smoothstep(0.,.028,racha(q*.45+20.));c+=vec3(.55,.12,1.1)*r2*k*smoothstep(.12,.4,n.y)*smoothstep(.45,.6,fbm(q*.6+2.));gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}` });
   const o = new THREE.Mesh(new THREE.SphereGeometry(420, 40, 24), m); o.renderOrder = -10; o.frustumCulled = false; return o;

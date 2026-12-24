@@ -8,9 +8,9 @@ const fb3 = (x, y, z, n = 4) => { let a = .5, s = 0; for (let i = 0; i < n; i++)
 // ----- material de rocha: camadas, rachaduras e relevo de verdade -----
 // tema: 0 rocha cinza, 1 areia por cima, 2 musgo e pedras de calçada, 3 rocha vulcânica com energia roxa
 function matRocha(tema = 0) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide }); m.extensions = { derivatives: true }; m.userData.t = { value: 0 };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide }); m.extensions = { derivatives: true }; m.defines.QL = QL; m.userData.t = { value: 0 };
   m.onBeforeCompile = s => {
-    s.uniforms.uT = m.userData.t;
+    s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 mat4 mM=modelMatrix*instanceMatrix;
@@ -18,7 +18,7 @@ mat4 mM=modelMatrix*instanceMatrix;
 mat4 mM=modelMatrix;
 #endif
 vWp=(mM*vec4(position,1.)).xyz;vWn=normalize(mat3(mM)*normal);`);
-    s.fragmentShader = `#define TEMA ${tema}\n` + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;uniform float uT;' + GLSL_RUIDO)
+    s.fragmentShader = `#define TEMA ${tema}\n` + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;uniform float uT;' + ruido())
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 aw=abs(vWn);vec2 q=aw.y>.6?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);float topo=smoothstep(.72,.9,vWn.y)*step(-1.2,vWp.y);
 float a1=fbm(q*.34),a2=fbm(q*1.7+3.),a3=n2(q*13.),rr=racha(q*.23+vec2(a1,a2)*1.5+2.),r2=racha(q*.9+vec2(a2,a1)*1.2),mr=smoothstep(.42,.62,fbm(q*.13+31.));float gr=max((1.-smoothstep(0.,.035+.03*a2,rr))*mr,(1.-smoothstep(0.,.09,r2))*.4*smoothstep(.5,.68,fbm(q*.3+17.)));
@@ -134,9 +134,9 @@ function vista(k) {
 }
 // ----- portal: janela para outra dimensão, com borda de energia -----
 function portalDim(r, cor, mapa, escuro = 0) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { t: { value: rnd(20) }, ab: { value: 0 }, c: { value: C(cor) }, map: { value: mapa || null }, tm: { value: mapa ? 1 : 0 }, es: { value: escuro } },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { tR: TEX_R, t: { value: rnd(20) }, ab: { value: 0 }, c: { value: C(cor) }, map: { value: mapa || null }, tm: { value: mapa ? 1 : 0 }, es: { value: escuro } },
     vertexShader: 'varying vec2 u;varying vec3 vd;void main(){u=(uv*2.-1.)*1.5;vec4 w=modelMatrix*vec4(position,1.);vd=transpose(mat3(modelMatrix))*(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'varying vec2 u;varying vec3 vd;uniform float t,ab,tm,es;uniform vec3 c;uniform sampler2D map;' + GLSL_RUIDO + `void main(){float r=length(u),a=atan(u.y,u.x);vec2 d=u/max(r,.001);float n=fbm(d*2.6+vec2(t*.35,-t*.22)),m=fbm(d*5.2-vec2(t*.6,t*.4)+r*3.);float R=max(.001,ab)*(.93+.12*(n-.45));float f=r-R;if(f>.5*ab)discard;
+    fragmentShader: 'varying vec2 u;varying vec3 vd;uniform float t,ab,tm,es;uniform vec3 c;uniform sampler2D map;' + ruido() + `void main(){float r=length(u),a=atan(u.y,u.x);vec2 d=u/max(r,.001);float n=fbm(d*2.6+vec2(t*.35,-t*.22)),m=fbm(d*5.2-vec2(t*.6,t*.4)+r*3.);float R=max(.001,ab)*(.93+.12*(n-.45));float f=r-R;if(f>.5*ab)discard;
 float g=a+r*2.6-t*1.1;float fio=fbm(vec2(cos(g),sin(g))*3.4+r*4.);float dentro=smoothstep(.012,-.03,f);vec2 pr=vd.xy/max(abs(vd.z),.35)*.16;float bo=smoothstep(-.34,0.,f);vec2 q=u*mat2(cos(bo*.7),sin(bo*.7),-sin(bo*.7),cos(bo*.7));vec2 k=clamp(.5+q/max(ab,.2)*.42+clamp(pr,-.14,.14)+(vec2(n,m)-.45)*.05*bo,.01,.99);
 vec3 z=mix(c*.05*fio,texture2D(map,k).rgb*1.15,tm);z*=1.-.65*bo;z=mix(z,c*fio*2.,bo*bo*.75*(1.-es));
 float an=exp(-abs(f)*26.)*(.55+1.3*n),ch=exp(-max(f,0.)*9.)*smoothstep(.36,.75,m+.28*n)*step(0.,f);vec3 br=mix(c,vec3(1.,.95,.86),clamp(an*an*.6,0.,1.));vec3 o=z*dentro+br*an*2.6+c*ch*1.25*(1.-es*.7);float al=max(dentro,clamp(an*1.3+ch*.75,0.,1.));

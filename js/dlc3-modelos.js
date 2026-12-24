@@ -2,7 +2,7 @@
 // ===== DLC 2 "Ameaça Criogênica": corpos =====
 // ----- ferramentas: tubo que segue uma curva, penas e labaredas -----
 function tubo(pts, nu = 16, nv = 12, o = {}) { // pts: [x, y, z, raio de lado, raio de cima]
-  nu = Math.max(5, Math.round(nu * DET)); nv = Math.max(2, Math.round(nv * DET)); const cv = new THREE.CatmullRomCurve3(pts.map(p => v3(p[0], p[1], p[2])), false, 'centripetal'), n = pts.length - 1, pos = [], idx = [], a = v3(), b = v3(), d = v3(), q = v3();
+  nu = Math.max(5, Math.round(nu * DET * QC.dq)); nv = Math.max(2, Math.round(nv * DET * QC.dq)); const cv = new THREE.CatmullRomCurve3(pts.map(p => v3(p[0], p[1], p[2])), false, 'centripetal'), n = pts.length - 1, pos = [], idx = [], a = v3(), b = v3(), d = v3(), q = v3();
   let ref = o.ref ? v3(...o.ref) : null;
   for (let i = 0; i <= nv; i++) {
     const t = i / nv, f = Math.min(n - 1e-6, t * n), k = f | 0, u = suave(f - k), A = pts[k], B = pts[k + 1], w = lerp(A[3], B[3], u), h = lerp(A[4] === undefined ? A[3] : A[4], B[4] === undefined ? B[3] : B[4], u); cv.getPoint(t, q); cv.getTangent(t, d);
@@ -21,8 +21,8 @@ const degrade = (cores, n = 9) => { const L = []; for (let i = 0; i < n; i++) { 
 const poePena = (M, raiz, dir, face, comp, larg, cor, curva, n) => { const d = dir.clone().normalize(); M.add(penaG(raiz, dir, face, comp, larg, curva, n), p => cor((p.x - raiz.x) * d.x / comp + (p.y - raiz.y) * d.y / comp + (p.z - raiz.z) * d.z / comp)); };
 let _matChama = null;
 function matChama() {
-  return _matChama || (_matChama = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, c1: { value: C('#ff3a08') }, c2: { value: C('#ffa22e') } }, vertexShader: 'attribute vec3 uvs;varying vec3 u;uniform float t;void main(){u=uvs;vec3 p=position;float k=uvs.y*uvs.y;p.x+=sin(t*7.+uvs.z*9.+uvs.y*4.)*.045*k;p.y+=cos(t*6.+uvs.z*7.)*.03*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader: 'varying vec3 u;uniform float t;uniform vec3 c1,c2;' + GLSL_RUIDO + 'void main(){float x=abs(u.x*2.-1.),y=u.y;float n=n2(vec2(u.x*3.+u.z*7.,y*3.2-t*2.6+u.z*3.))*.65+n2(vec2(u.x*7.+u.z,y*6.-t*4.2))*.35;float f=(1.-x*x)*smoothstep(0.,.16,y)*(1.-y)*1.9-n*.95+.12;float a=smoothstep(0.,.32,f);if(a<.01)discard;gl_FragColor=vec4(mix(c1,c2,clamp(f*1.7,0.,1.))*(.6+f*.6)*a,a);}' }));
+  return _matChama || (_matChama = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tR: TEX_R, t: { value: 0 }, c1: { value: C('#ff3a08') }, c2: { value: C('#ffa22e') } }, vertexShader: 'attribute vec3 uvs;varying vec3 u;uniform float t;void main(){u=uvs;vec3 p=position;float k=uvs.y*uvs.y;p.x+=sin(t*7.+uvs.z*9.+uvs.y*4.)*.045*k;p.y+=cos(t*6.+uvs.z*7.)*.03*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    fragmentShader: 'varying vec3 u;uniform float t;uniform vec3 c1,c2;' + ruido() + 'void main(){float x=abs(u.x*2.-1.),y=u.y;float n=n2(vec2(u.x*3.+u.z*7.,y*3.2-t*2.6+u.z*3.))*.65+n2(vec2(u.x*7.+u.z,y*6.-t*4.2))*.35;float f=(1.-x*x)*smoothstep(0.,.16,y)*(1.-y)*1.9-n*.95+.12;float a=smoothstep(0.,.32,f);if(a<.01)discard;gl_FragColor=vec4(mix(c1,c2,clamp(f*1.7,0.,1.))*(.6+f*.6)*a,a);}' }));
 }
 function labaredas(L) { // L: [raiz, direção, comprimento, largura]
   const pos = [], uv = [], idx = []; L.forEach(([o, d, c, w], q) => { const D = d.clone().normalize(), A = Math.abs(D.z) > .9 ? v3(1, 0, 0) : v3(0, 0, 1).cross(D).normalize(), B = D.clone().cross(A), sd = (q * .618) % 1; for (const X of [A, B]) { const b = pos.length / 3; for (let i = 0; i < 4; i++) for (const s of [0, 1]) { const p = o.clone().addScaledVector(D, c * i / 3).addScaledVector(X, (s - .5) * w); pos.push(p.x, p.y, p.z); uv.push(s, i / 3, sd); if (i < 3 && s) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } } });
