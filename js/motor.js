@@ -16,7 +16,7 @@ const comoVil = fn => { const a = G.quem; G.quem = 1; try { fn(); } finally { G.
 const semTempo = () => !!(G.vil && !G.vil.morto && !G.vil.some && G.ativo && V[G.vil.id].semTempo);
 const avisaImune = () => { if (!semTempo()) return; numero(centro(G.vil), 'IMUNE', '#ffd21f', 1); FX.anel(centro(G.vil), '#ffd21f', 2, .4, centro(G.vil).y); Falas.uma(G.vil.id, G.vil.id === 'neal' ? 'Câmera lenta? Para mim isso é velocidade normal!' : 'Meu relógio é interno. O seu truque falhou.'); };
 const treme = k => { G.tremor = Math.max(G.tremor, k); };
-function mao(u, l = 'D') { const J = u.rig.J, b = J['b' + l] || J.mand; if (!b) return centro(u); b.updateWorldMatrix(true, false); return v3(0, J.mand === b ? 0 : -.38, J.mand === b ? .5 : 0).applyMatrix4(b.matrixWorld); }
+function mao(u, l = 'D') { if (u.rig.mao3d) return u.rig.mao3d(l); const J = u.rig.J, b = J['b' + l] || J.mand; if (!b) return centro(u); b.updateWorldMatrix(true, false); return v3(0, J.mand === b ? 0 : -.38, J.mand === b ? .5 : 0).applyMatrix4(b.matrixWorld); }
 function dirMira(u, de) { const d = (u.mira || centro(u).add(frente(u, 8))).clone().sub(de || centro(u)); return d.lengthSq() < .3 ? frente(u) : d.normalize(); }
 function anda(u, k, d = .32) { // golpes seguidos viram uma sequência, em vez de repetir o mesmo gesto
   if (d < .7) { const seg = G.t - (u.tGo || -9) < 1.1; if (k === 'socoD' || k === 'socoE') { u.nGo = seg ? (u.nGo || 0) + 1 : 0; const m = u.nGo % 6; if (m === 2) k = k === 'socoD' ? 'gancho' : 'upperE'; if (m === 5) k = k === 'socoE' ? 'upperE' : 'upper'; } else if (k === 'corteD') { u.nGo = seg ? (u.nGo || 0) + 1 : 0; if (u.nGo % 2) k = 'corteS'; } else if (k === 'magia') u.mgL = !u.mgL; u.tGo = G.t; }
