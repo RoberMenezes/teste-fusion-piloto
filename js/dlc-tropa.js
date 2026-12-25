@@ -1,8 +1,8 @@
 'use strict';
-// ===== A tropa do Imperador: 200 soldados ao mesmo tempo =====
+// ===== A tropa das DLCs: na luta do Imperador e nas do Gelc, 30 em cena por vez; cada um que cai chama outro =====
 // Todos existem de verdade (vida, golpes, movimento). Os mais perto da câmera usam o boneco completo;
 // os outros são desenhados juntos, com um corpo leve já "congelado" em cada pose do movimento.
-const TROPA_N = 200, PERTO_N = 10, pertoN = () => QL ? PERTO_N : 5; // na Baixa, menos bonecos completos por perto
+const TROPA_N = 100, CENA_N = 30, FORTE_T = 1.15, PERTO_N = 10, pertoN = () => QL ? PERTO_N : 5; // na Baixa, menos bonecos completos por perto
 const TROPAS = {}, ASSA = { imperio: { forja: () => FORJA.cavaleiro(2), cheio: 'imperio' } }; // um "molde" por tipo de tropa
 function enxuga(g, cel) { // junta vértices vizinhos: o mesmo corpo com poucos triângulos
   const A = g.attributes, ix = g.index, n = ix ? ix.count : A.position.count, de = new Map(), V = [], re = new Int32Array(A.position.count).fill(-1);
@@ -16,7 +16,7 @@ function enxuga(g, cel) { // junta vértices vizinhos: o mesmo corpo com poucos 
   return { V, I };
 }
 function assaTropa(tp = 'imperio') { // prepara as poses uma única vez
-  if (TROPAS[tp]) return TROPAS[tp]; const K = ASSA[tp], N = K.n || TROPA_N; if (K.bicho) return TROPAS[tp] = K.bicho(N); const d = DET; DET = .3; const r = K.forja(); DET = d; r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0);
+  if (TROPAS[tp]) return TROPAS[tp]; const K = ASSA[tp], N = K.n || 200; if (K.bicho) return TROPAS[tp] = K.bicho(N); const d = DET; DET = .3; const r = K.forja(); DET = d; r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0);
   const pe = r.pele, A = pe.geometry.attributes, corpo = enxuga(pe.geometry, .07), esc = r.prop.escudo, es = esc ? enxuga(esc.geometry, .09) : null, mat = matCorpo(), P = [];
   const fixa = (S, mt) => { const g = new THREE.BufferGeometry(), n = S.V.length, p = new Float32Array(n * 3), o = new Float32Array(n * 3), c = new Float32Array(n * 3), m = new Float32Array(n * 3), v = v3(), w = v3(); S.V.forEach((q, i) => { mt(q, v, w); v.toArray(p, i * 3); w.normalize().toArray(o, i * 3); c.set(q.c, i * 3); m.set(q.m, i * 3); }); for (const [k, a] of [['position', p], ['normal', o], ['color', c], ['mat', m]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); g.setIndex(S.I); return g; };
   const instala = g => { const im = new THREE.InstancedMesh(g, mat, N); im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; return im; };
@@ -45,7 +45,7 @@ function formaParte(i) { // fase 2: soldados em formação e os minichefes na fr
 function formaTropa(n) { // cria (ou arruma) os soldados que ainda faltam vencer
   let L = G.sold.filter(s => s.tropa && !s.morto); const P = lugares();
   while (L.length < n) L.push(novoTropa(v3()));
-  L.forEach((s, i) => { s.pos.copy(P[i]); s.vel.set(0, 0, 0); s.yaw = s.yawV = 0; s.lug = P[i]; s.poseArma = s.escF > 0 ? 'guarda' : null; }); return L;
+  L.forEach((s, i) => { s.forte = FORTE_T; s.pos.copy(P[i]); s.vel.set(0, 0, 0); s.yaw = s.yawV = 0; s.lug = P[i]; s.poseArma = s.escF > 0 ? 'guarda' : null; }); return L;
 }
 const _tM = new THREE.Matrix4(), _tQ = new THREE.Quaternion(), _tE = new THREE.Vector3(1, 1, 1), _tY = new THREE.Vector3(0, 1, 0), _tC = new THREE.Color(), _tP = new THREE.Vector3();
 let tTropa = 0;
@@ -71,6 +71,24 @@ function daVez() { const L = G.sold.filter(s => s.tropa && s.time === 'e' && !s.
 function esperaVez(s, L, v, out) { s.poseArma = s.escF > 0 ? 'guarda' : null; if (L > s.anel + .8) out.copy(v); else if (L < s.anel - 1.6) out.copy(v).multiplyScalar(-.45); else if (Math.sin(G.t * .6 + s.z) > .1) out.set(v.z, 0, -v.x).multiplyScalar(s.lado * .3); }
 function marchaTropa(L, t, dur) { // entram correndo pelos portões e param em formação
   for (const s of L) { if (!s.de) { const S = G.cena.sai.filter(o => o[0].z < 6).sort((a, b) => a[0].distanceTo(s.lug) - b[0].distanceTo(s.lug)); s.de = S[0][0].clone().add(v3(rnd(-1.2, 1.2), 0, rnd(-1.2, 1.2))); s.atr = rnd(0, .32); } const k = clamp((t - s.atr) / .62), d = _tP.copy(s.lug).sub(s.de), l = d.length(); s.pos.copy(s.de).addScaledVector(d, k); const an = k > 0 && k < 1; s.vel.copy(d).multiplyScalar(an ? 1 / (.62 * dur) : 0); s.yaw = an && l > .5 ? Math.atan2(d.x, d.z) : 0; }
+}
+// reforços: D.fila = quantos ainda faltam entrar. Devolve quantos inimigos restam (em cena + fila)
+function reforca(D, dt, cria, entra) {
+  const v = contaE(); if (!(D.fila > 0)) return v; const E = D.espera || (D.espera = []);
+  while (E.length < Math.min(D.fila, CENA_N - v)) E.push(rnd(.8, 1.4));
+  for (let i = E.length - 1; i >= 0; i--) if ((E[i] -= dt) <= 0) { E.splice(i, 1); D.fila--; const s = cria(); s.forte = FORTE_T; const p = entra(s); s.pos.copy(p); s.yaw = s.yawV = Math.atan2(-p.x, -p.z); }
+  return contaE() + D.fila;
+}
+function longeDaVista(L) { // dos lugares possíveis, um dos mais longe do jogador e fora da câmera
+  const d = cam.getWorldDirection(new THREE.Vector3()), c = cam.position, u = G.ctrl || G.her[0], no = p => { const x = p.x - c.x, z = p.z - c.z, k = Math.hypot(x, z) || 1; return distXZ(p, u.pos) - ((x * d.x + z * d.z) / k > .6 ? 9 : 0) + rnd(0, 7); }; let m = L[0], q = -99; for (const p of L) { const n = no(p); if (n > q) { q = n; m = p; } } return m;
+}
+function entraPortao(D) { // Imperador: os reforços saem dos portões da arena
+  const P = G.cena.sai.map(o => o[0]), p = longeDaVista(P), g = G.cena.portas.reduce((a, b) => distXZ(b.position, p) < distXZ(a.position, p) ? b : a); g.userData.ab = 1; const n = g.userData.vezT = (g.userData.vezT || 0) + 1; depois(1.6, () => { if (g.userData.vezT === n) g.userData.ab = 0; }); return p.clone().add(v3(rnd(-1.3, 1.3), 0, rnd(-1.3, 1.3)));
+}
+let BORDA = null;
+function entraGelo() { // Gelc: brotam do gelo na beirada do salão
+  const ob = G.cena.obst; if (!BORDA || BORDA.c !== G.cena) { BORDA = { c: G.cena, L: [] }; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, p = v3(Math.sin(a) * 23.6, 0, Math.cos(a) * 23.6); if (p.z > -17 && !ob.some(o => (o.r ? distXZ(p, o) - o.r : Math.hypot(Math.max(0, Math.abs(p.x - o.x) - o.hx), Math.max(0, Math.abs(p.z - o.z) - o.hz))) < 1)) BORDA.L.push(p); } }
+  const p = longeDaVista(BORDA.L).clone().add(v3(rnd(-.6, .6), 0, rnd(-.6, .6))); espinhos(p, .8, 2, 1.5, .8); if (Math.random() < .35) Som.toca('gelo', .3); return p;
 }
 const TROPA_AJ = { cheio: 5, resto: .22, bot: .12 }; // quantos soldados um golpe acerta com força total, quanto sobra para os outros e a força dos aliados
 function noMeio(de) { if (de.semMeio > G.t) return 1; if (de.tpT !== G.t) { de.tpT = G.t; de.tpN = 0; } return (++de.tpN > TROPA_AJ.cheio ? TROPA_AJ.resto : 1) * (de === G.ctrl || de.dono === G.ctrl ? 1 : TROPA_AJ.bot); }

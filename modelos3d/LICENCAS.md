@@ -3,6 +3,7 @@
 | Arquivo | Origem | Licença |
 |---|---|---|
 | `fern-alta.glb`, `fern-leve.glb` (corpo, olhos, cabelo) | Universal Base Characters, de Quaternius: https://quaternius.itch.io/universal-base-characters | CC0 1.0 |
+| `glilda-*` (corpo, olhos, cabelo e texturas de base; a roupa foi criada para este jogo) | Universal Base Characters, de Quaternius: https://quaternius.itch.io/universal-base-characters | CC0 1.0 (base) |
 | Animações de parado, andar, correr, socos e queda no chão | Universal Animation Library 1 e 2, de Quaternius: https://quaternius.itch.io/universal-animation-library | CC0 1.0 |
 | Movimentos de voadora, queda atômica, ultimate e carga do soco | Mixamo, da Adobe: https://www.mixamo.com | Uso livre dentro de jogos; não repassar os movimentos soltos |
 | `fern-cor*.jpg`, `fern-relevo.jpg`, `fern-olho.png` | Texturas do mesmo pacote; o uniforme do Fern foi pintado para este jogo | CC0 1.0 (base) |

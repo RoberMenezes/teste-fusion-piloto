@@ -19,18 +19,22 @@ function leGlb(b) {
   return { d, a(i) { const q = d.accessors[i], w = d.bufferViews[q.bufferView]; return new T[q.componentType](b, o + w.byteOffset, q.count * K[q.type]); }, attr(i) { const q = d.accessors[i]; return new THREE.BufferAttribute(this.a(i), K[q.type], !!q.normalized); } };
 }
 function leImagem(url, cor) { return new Promise((ok, no) => new THREE.TextureLoader().load(url, t => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (cor) t.encoding = THREE.sRGBEncoding; t.anisotropy = QL > 1 ? 8 : 2; ok(t); }, undefined, no)); }
-async function carregaFern3d(n = QL) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
-  const P = 'modelos3d/', alta = n > 0, g = alta ? 'alta' : 'leve'; if (M3D[g]) { M3D.fern = M3D[g]; return; } const [b, cor, olho, rel] = await Promise.all([fetch(P + (alta ? 'fern-alta.glb' : 'fern-leve.glb')).then(r => { if (!r.ok) throw Error('sem modelo'); return r.arrayBuffer(); }), leImagem(P + (alta ? 'fern-cor.jpg' : 'fern-cor-leve.jpg'), 1), leImagem(P + 'fern-olho.png', 1), alta ? leImagem(P + 'fern-relevo.jpg') : null]);
-  M3D.fern = M3D[g] = preparaCorpo(leGlb(b), { cor, olho, rel });
+const HEROIS3D = { fern: {}, glilda: { cabelo: 1 } }; // quem já tem corpo novo; cabelo: textura própria para o cabelo
+const GLB3D = {}, baixa3d = u => GLB3D[u] || (GLB3D[u] = fetch('modelos3d/' + u + '.glb').then(r => { if (!r.ok) throw Error('sem modelo'); return r.arrayBuffer(); }).then(leGlb).catch(e => { delete GLB3D[u]; throw e; }));
+// as animações gravadas ficam no arquivo do Fern e servem para todos
+async function carrega3d(id, n) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
+  const P = 'modelos3d/' + id, alta = n > 0, k = id + (alta ? '-alta' : '-leve'); if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo] = await Promise.all([baixa3d(k), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), leImagem(P + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, HEROIS3D[id].cabelo ? leImagem(P + '-cabelo.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo }, mv); }
+  M3D[id] = M3D[k];
 }
+const carregaHerois3d = (n = QL) => Promise.all(Object.keys(HEROIS3D).map(id => carrega3d(id, n).catch(() => { }))); // se faltar arquivo, fica o modelo antigo
 const Q4 = THREE.Quaternion, EY = v3(0, 1, 0), EX = v3(1, 0, 0);
-function preparaCorpo(g, tex) {
+function preparaCorpo(g, tex, mv) {
   const d = g.d, x = d.extras, nos = d.nodes, sk = d.skins[0], N = sk.joints.length, nomes = nos.slice(0, N).map(n => n.name), id = {}; nomes.forEach((n, i) => { id[n] = i; });
   const pai = Array(N).fill(-1); nos.forEach((n, i) => (n.children || []).forEach(c => { pai[c] = i; }));
   const inv = [], I = g.a(sk.inverseBindMatrices), W = [], WP = []; for (let i = 0; i < N; i++) { const m = new THREE.Matrix4().fromArray(I, i * 16); inv.push(m); const w = m.clone().invert(), p = v3(), q = new Q4(), s = v3(); w.decompose(p, q, s); W.push(q); WP.push(p); }
   const geos = {}; for (const m of d.meshes) { const p = m.primitives[0], A = p.attributes, q = new THREE.BufferGeometry(); q.setIndex(g.attr(p.indices)); q.setAttribute('position', g.attr(A.POSITION)); q.setAttribute('normal', g.attr(A.NORMAL)); q.setAttribute('uv', g.attr(A.TEXCOORD_0)); q.setAttribute('skinIndex', g.attr(A.JOINTS_0)); q.setAttribute('skinWeight', g.attr(A.WEIGHTS_0)); q.boundingSphere = new THREE.Sphere(v3(0, .9, 0), 2.4); geos[m.name] = q; }
-  const clip = {}; for (const k in x.clipes) { const c = x.clipes[k]; clip[k] = { n: c.n, r: g.a(c.r), p: g.a(c.p) }; }
-  const m = { nomes, id, pai, inv, W, WP, geos, clip, corpo: x.corpo, dedos: x.dedos, maos: x.maos, fps: x.fps, tex, loc: nos.slice(0, N).map(n => [new V3(...n.translation), new Q4(...n.rotation)]), lugar: Object.fromEntries(x.corpo.map((b, i) => [nomes[b], i])) };
+  const clip = {}, xm = mv.d.extras, bacia = WP[0].y / .949; for (const k in xm.clipes) { const c = xm.clipes[k]; clip[k] = { n: c.n, r: mv.a(c.r), p: mv.a(c.p).map(v => v * bacia) }; }
+  const m = { nomes, id, pai, inv, W, WP, geos, clip, corpo: x.corpo, dedos: x.dedos, maos: x.maos, fps: xm.fps, tex, loc: nos.slice(0, N).map(n => [new V3(...n.translation), new Q4(...n.rotation)]), lugar: Object.fromEntries(x.corpo.map((b, i) => [nomes[b], i])) };
   // quando o pé esquerdo toca o chão em cada passada: assim andar, correr e o som dos passos ficam no mesmo compasso
   for (const k of ['anda', 'trote', 'pique']) if (clip[k]) { const c = clip[k], q = new Q4(); let mx = -9; for (let f = 0; f < c.n - 1; f++) { let z = 0; for (const [b, L] of [['thigh_l', .43], ['calf_l', .456]]) { q.fromArray(c.r, (f * x.corpo.length + m.lugar[b]) * 4); z += v3(0, -L, 0).applyQuaternion(q.normalize()).z; } if (z > mx) { mx = z; c.pe = f / (c.n - 1); } } }
   return m;
@@ -48,7 +52,7 @@ function corpo3d(M, o) {
   const esq = new THREE.Skeleton(B, M.inv.map(m => m.clone())), rig = { g, J, mat, prop: {}, tipo: 'h', pose: {}, esc: o.esc || 1, m3d: M, ossos: B };
   const veste = (q, op, sombra = true) => { const m = matCorpo(Object.assign({ skinning: true }, op)); m.userData.flash = mat.userData.flash; const s = new THREE.SkinnedMesh(q, m); s.castShadow = sombra; s.receiveShadow = true; g.add(s); s.bind(esq, new THREE.Matrix4()); return s; };
   if (!M.pronto) { M.pronto = 1; for (const k in M.geos) { const q = M.geos[k], n = q.attributes.position.count, P = q.attributes.position, c = new Float32Array(n * 3).fill(1), t = new Float32Array(n * 3); for (let i = 0; i < n; i++) t.set(o.tinta(k, P.getX(i), P.getY(i), P.getZ(i)), i * 3); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.setAttribute('mat', new THREE.BufferAttribute(t, 3)); } M.acess = acessorios(M, o.monta); }
-  const rl = M.tex.rel ? { normalMap: M.tex.rel, normalScale: new THREE.Vector2(1, -1) } : {}; rig.pele = veste(M.geos.corpo, Object.assign({ map: M.tex.cor }, rl)); rig.olhos = veste(M.geos.olhos, { map: M.tex.olho }, false); rig.acess = veste(M.acess, {});
+  const rl = M.tex.rel ? { normalMap: M.tex.rel, normalScale: new THREE.Vector2(1, -1) } : {}; rig.pele = veste(M.geos.corpo, Object.assign({ map: M.tex.cor }, rl)); rig.olhos = veste(M.geos.olhos, { map: M.tex.olho }, false); rig.acess = veste(M.acess, {}); if (M.tex.cabelo) rig.cabelo = veste(M.geos.cabelo, { map: M.tex.cabelo });
   rig.novoProp = (n, pai, fn, vis = true, op) => { const m = new Molde(); fn(m); const x = m.malha(op ? matCorpo(op) : mat); x.visible = vis; J[pai].add(x); return rig.prop[n] = x; };
   rig.mao3d = l => { const b = B[M.id['middle_01_' + (l === 'E' ? 'l' : 'r')]]; b.updateWorldMatrix(true, false); return v3().setFromMatrixPosition(b.matrixWorld); };
   rig.s3d = { D: M.corpo.map(() => new Q4()), novo: 1, wp: 0, wc: 0, y: M.WP[0].y, tc: 0, mao: 1 }; rig.segue = (u, dt) => corpoSegue(rig, u, dt); g.scale.setScalar(rig.esc); return rig;
@@ -118,5 +122,30 @@ MODELO.fern = muda => muda || !M3D.fern ? MODELO.fernAntigo(muda) : corpo3d(M3D.
     for (let i = 0; i < I.count; i += 3) { A.fromBufferAttribute(Pc, I.getX(i)); B.fromBufferAttribute(Pc, I.getX(i + 1)).sub(A); D.fromBufferAttribute(Pc, I.getX(i + 2)).sub(A); ar.push(tot += B.cross(D).length()); }
     for (let k = 0, i = 0; k < nM && i < 3000; i++) { const q = R() * tot; let t = ar.findIndex(a => a >= q) * 3; const a = R(), b = R() * (1 - a); A.fromBufferAttribute(Pc, I.getX(t)).multiplyScalar(1 - a - b); A.addScaledVector(B.fromBufferAttribute(Pc, I.getX(t + 1)), a).addScaledVector(D.fromBufferAttribute(Pc, I.getX(t + 2)), b); const n = A.clone().sub(ce).normalize(); if (A.y < 1.725) continue; k++; const al = suave(clamp((A.y - 1.725) / .07)), fr = clamp((A.z - .02) / .05), d = n.multiplyScalar(.8).add(v3((R() - .5) * .45 + .12, .35 + .3 * al, .3 * fr - .35 * (1 - fr) + (R() - .5) * .35)); m.add(mecha(A.clone().addScaledVector(n, -.006), d, (.026 + .034 * al) * (.8 + R() * .5), .0125 + R() * .006, .1 + R() * .5, null, 4), R() < .3 ? p2 : pr); }
     prende(m, 'Head');
+  }
+});
+// ----- Glilda -----
+MODELO.glildaAntiga = MODELO.glilda; // reserva: usada se o arquivo faltar
+MODELO.glilda = muda => muda || !M3D.glilda ? MODELO.glildaAntiga(muda) : corpo3d(M3D.glilda, {
+  esc: .965, larg: 1.02,
+  tinta: (k, x, y, z) => k === 'olhos' ? [.2, 0, 0] : k === 'cabelo' ? [.5, 0, 0] : y > 1.51 && Math.abs(x) < .2 || Math.abs(x) > .612 ? [.52, PELE_M, 0] : y < .4 ? [.5, 0, 0] : [.9, 0, 0],
+  monta: (prende, M) => {
+    const bo = T('#5a2f1b', .5), so = T('#17120f', .85), cad = T('#d9c7a5', .8), pe = T('#f1e8da', 1), pe2 = T('#d8c9b4', 1), lo = T('#b98a3c', .7), li = T('#9c78c4', .92); let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, muito = QL > 0;
+    const pelucia = (m, c, ex, a, b, e, n) => { // rolo de pelinhos em volta do punho e do cano da bota
+      const u = Math.abs(ex.y) > .5 ? v3(1, 0, 0) : v3(0, 1, 0), w = v3(0, 0, 1); for (let i = 0; i < n; i++) { const g = R() * TAU, h = R() * TAU, d = u.clone().multiplyScalar(Math.cos(g)).addScaledVector(w, Math.sin(g)), q = d.clone().multiplyScalar(Math.cos(h)).addScaledVector(ex, Math.sin(h)), p = c.clone().addScaledVector(u, Math.cos(g) * a).addScaledVector(w, Math.sin(g) * b).addScaledVector(q, e * .55); if (Math.cos(h) < -.3) continue; m.add(mecha(p, q.add(v3((R() - .5) * .8, (R() - .5) * .8 - .15, (R() - .5) * .8)).normalize(), e * (.8 + R() * .5), e * .6, .2 + R() * .5, null, 3), R() < .3 ? pe2 : pe); }
+    };
+    for (const [s, l] of [[1, 'l'], [-1, 'r']]) {
+      const x = .111 * s, a = new Molde(); a.add(loft([[-.125, .02, .024, -.04], [-.105, .036, .046, -.05], [-.05, .043, .06, -.06], [0, .046, .058, -.058], [.05, .046, .047, -.047], [.1, .05, .038, -.038], [.14, .045, .033, -.033], [.17, .028, .024, -.026], [.185, .008, .01, -.02]], { nu: 30, nv: 28, pow: 2.3 }).rotateX(Math.PI / 2), bo, { p: [x, -.004, -.002] });
+      a.add(loft([[.045, .043, .056, .004], [.075, .041, .05, 0], [.1, .043, .047, 0], [.13, .044, .047, 0]], { nu: 26, nv: 10, aberto: 1 }), bo, { p: [x, 0, -.08] });
+      a.add(loft([[-.132, .03, .013, -.004], [-.05, .048, .013, -.004], [.05, .051, .013, -.004], [.11, .053, .013, -.004], [.165, .034, .012, -.006], [.19, .011, .009, -.01]], { nu: 24, nv: 16, pow: 3 }).rotateX(Math.PI / 2), so, { p: [x, -.002, -.002] });
+      prende(a, (X, Y, Z) => Y > .07 && Z < -.02 ? ['calf_' + l, 'foot_' + l, clamp((Y - .07) / .06)] : ['ball_' + l, 'foot_' + l, clamp((Z - .02) / .06)]);
+      const c = new Molde(), P = M.geos.corpo.attributes.position, frenteDe = y => { let z = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < .012 && Math.abs(P.getX(i) - x) < .02) z = Math.max(z, P.getZ(i)); return z; }; for (let i = 0; i < 6; i++) { const y = .135 + i * .037, z = frenteDe(y) + .004; for (const k of [-1, 1]) c.add(caixa(), cad, { p: [x, y, z], s: [.048, .0055, .006], r: [0, 0, k * .5] }); } prende(c, 'calf_' + l);
+      const an = anel3d(M, 'y', .392, s), f = new Molde(); pelucia(f, v3(an.x, .398, an.z), v3(0, 1, 0), an.a, an.b, .017, muito ? 460 : 150); prende(f, 'calf_' + l);
+      const g = new Molde(); pelucia(g, v3(.612 * s, 1.418, -.054), v3(1, 0, 0), .029, .035, .015, muito ? 340 : 110); prende(g, 'lowerarm_' + l);
+    }
+    { const m = new Molde(); m.add(M.geos.sobrancelha, lo); prende(m, 'Head'); }
+    // capuz caído nas costas, cordões
+    const h = new Molde(); h.add(loft([[-.1, .012, .008, -.012], [-.07, .05, .022, -.016], [-.035, .085, .036, -.024], [.01, .108, .046, -.02], [.05, .112, .05, -.008], [.085, .1, .04, .006], [.1, .085, .026, .012]], { nu: 36, nv: 18, pow: 2.2 }), li, { p: [0, 1.42, -.108], r: [-.2, 0, 0] }); prende(h, 'spine_03');
+    const co = new Molde(), Pc = M.geos.corpo.attributes.position, peito = (x, y) => { let z = 0; for (let i = 0; i < Pc.count; i++) if (Math.abs(Pc.getY(i) - y) < .012 && Math.abs(Pc.getX(i) - x) < .012) z = Math.max(z, Pc.getZ(i)); return v3(x, y, z + .005); }; for (const s of [1, -1]) { co.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([1.345, 1.32, 1.295, 1.27, 1.25, 1.235].map((y, i) => peito((.043 + i * .002) * s, y))), 14, .0042, 7), pe); co.add(loft([[-.012, .0055, .0055], [.012, .0055, .0055]], { nu: 10, nv: 3 }), T('#e8b81f', .35, .2, .6), { p: peito(.053 * s, 1.228).toArray() }); } prende(co, 'spine_03');
   }
 });

@@ -4,7 +4,7 @@
 const salvoG = () => { try { return JSON.parse(localStorage.getItem('tfpiloto_dlc2')) || {}; } catch (e) { return {}; } };
 const vezesG = () => Math.max(0, Math.floor(+salvoG().z || 0)), geloLivre = () => TODAS || vezesDlc() >= 1 || vezesG() >= 1 || !!salvoG().f, lbLivre = () => vezesG() >= 1;
 const gravaG = (f, z = vezesG()) => { try { localStorage.setItem('tfpiloto_dlc2', JSON.stringify({ e: J.eq, f, z })); } catch (e) { } };
-const GUARD_P = 100, GUARD_T = 200, TRICE_N = 300, AZG = '#7fdcff';
+const GUARD_P = 100, GUARD_T = 100, TRICE_N = 150, AZG = '#7fdcff';
 const herG = id => G.her.find(h => h.id === id), falaG = (L, ch) => Falas.seq(L.filter(([id]) => id === 'gelc' || id === 'gelcrex' || emPe(id)), ch);
 const outroG = (...f) => (G.her.find(h => !h.caido && h !== G.ctrl && !f.includes(h.id)) || G.her[0]).id;
 // ----- montagem -----
@@ -95,14 +95,15 @@ let LUG_G = {}; function lugarG(n, d, r0) { // lugares em volta do Gelc, longe d
   const k = n + '_' + d; if (LUG_G[k]) return LUG_G[k]; const L = [], ob = G.cena.obst; for (let z = -20; z < 9; z += d) for (let x = -24; x <= 24; x += d) { const px = x + rnd(-.1, .1), pz = z + rnd(-.1, .1); if (Math.hypot(px, pz) > RAIO_A - 1.4 || Math.hypot(px, pz + 7) < r0 || (z > -2 && Math.abs(x) < 9 + z * .9) || ob.some(o => o.r && Math.hypot(px - o.x, pz - o.z) < o.r + .8)) continue; L.push(v3(px, 0, pz)); }
   L.sort((a, b) => Math.hypot(a.x, a.z + 7) - Math.hypot(b.x, b.z + 7)); return LUG_G[k] = L.slice(0, n);
 }
-function formaG(n, tipo, total, d, r0) { let L = G.sold.filter(s => s.tropa && !s.morto); const P = lugarG(total, d, r0); while (L.length < n) L.push(tipo === 'trice' ? (s => (s.aoMorrer = quebraG(s), s))(novoTropa(v3(), 'trice')) : novoGuard(v3(), L.length % 3 === 2)); L.forEach((s, i) => { s.pos.copy(P[i % P.length]); s.vel.set(0, 0, 0); s.yaw = s.yawV = Math.atan2(-s.pos.x, 13 - s.pos.z); }); return L; }
+const novoTrice = () => { const s = novoTropa(v3(), 'trice'); s.aoMorrer = quebraG(s); return s; }, novoG2 = () => novoGuard(v3(), Math.random() < .34);
+function formaG(n, tipo, total, d, r0) { let L = G.sold.filter(s => s.tropa && !s.morto); const P = lugarG(total, d, r0); while (L.length < n) L.push(tipo === 'trice' ? novoTrice() : novoGuard(v3(), L.length % 3 === 2)); L.forEach((s, i) => { s.forte = FORTE_T; s.pos.copy(P[i % P.length]); s.vel.set(0, 0, 0); s.yaw = s.yawV = Math.atan2(-s.pos.x, 13 - s.pos.z); }); return L; }
 function arrumaG2() { const m = (G.her.length - 1) / 2; G.her.forEach((h, k) => { h.pos.set((k - m) * 1.9, h.prancha ? .4 : 0, 14 + Math.abs(k - m) * .5); h.yaw = h.yawV = Math.PI; }); }
 function montaG2() { montaGelo(cenaTrono(false), 30, [['guardiao0', 9], ['guardiao1', 6]], true); poeTropa(G.cena, ['guardiao0', 'guardiao1']); focaSol(0, 0); const g = G.gelc = novoVilao('gelc', TRONO_G, 0); Object.assign(g, { trono: 1, fixo: true, invoc: [], poseArma: 'sentado' }); lamG(g, false); arrumaG2(); aquece(); }
 const naVez = (D, dt) => { if ((D.vz -= dt) <= 0) { D.vz = .4; daVez(); } };
 function comecaVil(g, o, d) { Object.assign(g, { trono: 0, some: false, fixo: false, poseArma: null, an: null, yaw: 0, yawV: 0, morto: false, vida: g.max * (o.vida || 1), piso: d ? g.max * .08 : 0, st: {} }); g.pos.set(0, 0, -7); g.vel.set(0, 0, 0); g.rig.g.visible = true; g.rig.g.rotation.set(0, 0, 0); G.vil = g; }
 function comecaG2(o = {}) {
-  const g = G.gelc, n = GUARD_T - (o.mortos || 0); G.dlc = { n: 2, f: 2, i: 0, est: 'luta', mortos: o.mortos || 0, total: GUARD_T, txt: '', vl: g, vz: 0, dup: rnd(12, 18), meio: (o.mortos || 0) >= 100 }; G.passoX = passoG2; G.dif = (n > 0 ? .56 : .95) * [1, 1, .8, .62][nivel]; Som.musica('final'); arrumaG2(); formaG(n, 'guard', GUARD_T, 1.2, 3); comecaVil(g, o, n); lamG(g, true);
-  G.aoVencer = venceG2; G.aoMetade = () => { Falas.uma('gelc', 'Vocês são mais quentes do que eu pensava.'); levantaTodos(.3); }; entraLuta('lightblade'); poe(g, 'inv', 1); G.aviso = { t: 3.6, x: J.tq ? 'Gelc e 200 guardiões! Toque nos cartões para trocar de herói.' : 'Gelc e 200 guardiões! Teclas 1 a 5 trocam de herói.' };
+  const g = G.gelc, n = GUARD_T - (o.mortos || 0); G.dlc = { fila: Math.max(0, n - CENA_N), n: 2, f: 2, i: 0, est: 'luta', mortos: o.mortos || 0, total: GUARD_T, txt: '', vl: g, vz: 0, dup: rnd(12, 18), meio: (o.mortos || 0) >= GUARD_T / 2 }; G.passoX = passoG2; G.dif = (n > 0 ? .56 : .95) * [1, 1, .8, .62][nivel]; Som.musica('final'); arrumaG2(); formaG(Math.min(n, CENA_N), 'guard', CENA_N, 1.2, 3); comecaVil(g, o, n); lamG(g, true);
+  G.aoVencer = venceG2; G.aoMetade = () => { Falas.uma('gelc', 'Vocês são mais quentes do que eu pensava.'); levantaTodos(.3); }; entraLuta('lightblade'); poe(g, 'inv', 1); G.aviso = { t: 3.6, x: J.tq ? 'Gelc e 100 guardiões! Toque nos cartões para trocar de herói.' : 'Gelc e 100 guardiões! Teclas 1 a 5 trocam de herói.' };
 }
 function duplaBlade() { // Shadow Blade e Light Blade atacam juntos
   const a = herG('shadow'), b = herG('lightblade'), E = G.sold.filter(s => s.time === 'e' && !s.morto), v = G.vil; if (!a || !b || a.caido || b.caido || a.tempF || b.tempF || distXZ(a.pos, b.pos) > 16) return false; const al = v && !v.morto && !v.some && v.vida > (v.piso || 0) + 1 ? v : pick(E); if (!al) return false; const p = al.pos.clone().setY(0);
@@ -110,10 +111,10 @@ function duplaBlade() { // Shadow Blade e Light Blade atacam juntos
   depois(.8, () => { for (const [u, c1, w] of [[a, '#3a6cff', .16], [b, '#ff7a1e', .16]]) { const o = mao(u); FX.feixe(o, v3(p.x, 1.2, p.z), c1, w, .6); FX.feixe(o, v3(p.x, 1.2, p.z), '#ffffff', w * .35, .6); } FX.explosao(v3(p.x, 1, p.z), '#ff7a1e', 5); FX.explosao(v3(p.x, 1.6, p.z), '#3a6cff', 4); FX.anel(p, '#ffc04a', 7, .6); chamas(p, 3, 40, 6, 1.2); treme(.6); Som.toca('expl', 1.6); Som.toca('fogo', 2); b.semMeio = G.t + .1; area(p, 5, 260, b, { semBarr: 1, emp: 12 }); }); return true;
 }
 function passoG2(dt) {
-  const D = G.dlc; if (!D || D.f !== 2) return; prendeArena(); if (!G.ativo || D.est !== 'luta') return; const g = D.vl, v = contaE(); D.mortos = GUARD_T - v; naVez(D, dt); if ((D.dup -= dt) <= 0) D.dup = duplaBlade() ? rnd(26, 34) : 3;
-  const tx = v ? `Guardiões: ${D.mortos} de ${GUARD_T}` : V.gelc.titulo; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; }
+  const D = G.dlc; if (!D || D.f !== 2) return; prendeArena(); if (!G.ativo || D.est !== 'luta') return; const g = D.vl, v = reforca(D, dt, novoG2, entraGelo); D.mortos = GUARD_T - v; naVez(D, dt); if ((D.dup -= dt) <= 0) D.dup = duplaBlade() ? rnd(26, 34) : 3;
+  const tx = v ? `Restam ${v} guardiões` : V.gelc.titulo; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; }
   if (v && g.vida <= g.piso + 1 && !D.prot) { D.prot = 1; G.aviso = { t: 4, x: 'O gelo dos guardiões protege o Gelc! Derrote todos eles.' }; Falas.uma('gelc', 'Enquanto houver gelo, eu fico de pé.'); }
-  if (D.mortos >= 100 && !D.meio) { D.meio = 1; levantaTodos(.4); falaG([['lightblade', 'Metade já derreteu! Continuem!']], 'gm2'); }
+  if (D.mortos >= GUARD_T / 2 && !D.meio) { D.meio = 1; levantaTodos(.4); falaG([['lightblade', 'Metade já derreteu! Continuem!']], 'gm2'); }
   if (!v && g.piso) { g.piso = 0; G.dif = .95 * [1, 1, .8, .62][nivel]; levantaTodos(.4); Falas.uma('gelc', 'Meus guardiões viraram poça. Então eu mesmo congelo vocês.'); G.aviso = { t: 3.4, x: 'Todos os guardiões caíram! Agora é só o Gelc.' }; }
 }
 function abreG2(depoisDe) { // o Gelc congela o mundo inteiro
@@ -126,7 +127,7 @@ function abreG2(depoisDe) { // o Gelc congela o mundo inteiro
   L.push({ d: 3.6, fov: 50, ini() { desce(); anda(g, 'ceu', 3.2); Som.toca('gelo', 2.4); Som.toca('trovao'); }, cam(t) { if (t > .15) { if (Math.random() < .6) { const q = rnd(TAU), r = 2 + t * 12; espinhos(v3(Math.sin(q) * r, 0, -15 + Math.cos(q) * r * .9), 1, 4, 2.6, 2.4); } neve(v3(0, 1, -15), 2 + t * 6, 6, 5); treme(.12); } if (t > .84 && !this.k) { this.k = 1; G.clarao = { c: '#e8f8ff', t: 1.6 }; Som.toca('expl', 1.4); } olha(v3(lerp(3.4, 5.4, t), lerp(1.2, 4, t), lerp(-9, -3, t)), v3(0, lerp(1.8, 3, t), -15)); } });
   planosMundo(L, 0);
   L.push(falaMao(g, 'gelc', 'Agora só faltam vocês.', k => v3(1.2 - k * .4, 1.7, -12.4), v3(0, 1.7, -15), { fov: 34, ini() { desce(); G.clarao = { c: '#e8f8ff', t: .7 }; lamG(g, true); } }));
-  L.push({ d: 3.8, fov: 54, ini() { desce(); formaG(GUARD_T, 'guard', GUARD_T, 1.2, 3); g.pos.set(0, 0, -7); Som.toca('gelo', 2.4); Som.toca('ultimate'); for (let i = 0; i < 16; i++) espinhos(pick(G.sold).pos, 1, 3, 2, 1); }, cam(t) { passoTropa(.016); if (Math.random() < .4) neve(pick(G.sold).pos.clone().setY(.4), .8, 6, 3); olha(v3(lerp(-9, -5, t), lerp(7, 3.2, t), lerp(12, 9, t)), v3(0, 1.4, -8)); } });
+  L.push({ d: 3.8, fov: 54, ini() { desce(); formaG(CENA_N, 'guard', CENA_N, 1.2, 3); g.pos.set(0, 0, -7); Som.toca('gelo', 2.4); Som.toca('ultimate'); for (let i = 0; i < 16; i++) espinhos(pick(G.sold).pos, 1, 3, 2, 1); }, cam(t) { passoTropa(.016); if (Math.random() < .4) neve(pick(G.sold).pos.clone().setY(.4), .8, 6, 3); olha(v3(lerp(-9, -5, t), lerp(7, 3.2, t), lerp(12, 9, t)), v3(0, 1.4, -8)); } });
   cine(L, () => { largaMundos(); GZ.r.value = 0; depoisDe(); });
 }
 function iniciaG2() { espera(() => { $('#menu').hidden = $('#selecao').hidden = true; Falas.limpa(true); Conv.usadas.clear(); Conv.t = 14; montaG2(); Som.musica(null); if (J.semCine) return comecaG2(); abreG2(() => comecaG2()); }); }
@@ -138,33 +139,33 @@ function fimG2() { // ele perde como humano e mostra o corpo de verdade
   L.push({ d: 4.2, fov: 48, ini() { g.poseArma = null; anda(g, 'ceu', 4); Som.toca('ruge', .8); Som.toca('gelo', 2); }, cam(t) { treme(.1 + t * .2); neve(v3(0, 1, -7), 1 + t * 3, 8, 4 + t * 5); if (Math.random() < .3 + t) espinhos(v3(rnd(-1, 1) * (1 + t * 4), 0, -7 + rnd(-1, 1) * (1 + t * 4)), 1, 4, 2 + t * 5, 3); if (t > .86 && !this.k) { this.k = 1; G.clarao = { c: '#ffffff', t: 2 }; Som.toca('expl', 2); } olha(v3(lerp(2.6, 6, t), lerp(1.2, 2.2, t), lerp(-3, 5, t)), v3(0, lerp(1.6, 5, t), -7)); } });
   if (J.semCine) L.length = 0; cine(L, () => iniciaG3());
 }
-// ===== Fase 3: Gelc tiranossauro e 300 mini tricerátops =====
+// ===== Fase 3: Gelc tiranossauro e 150 mini tricerátops =====
 function montaG3() { montaGelo(cenaTrono(true), 30, [], true); poeTropa(G.cena, ['trice']); focaSol(0, 0); const g = G.gelc = novoVilao('gelcrex', v3(0, 0, -7), 0); Object.assign(g, { trono: 1, invoc: [] }); arrumaG2(); aquece(); }
 function comecaG3(o = {}) {
-  const g = G.gelc, n = TRICE_N - (o.mortos || 0); G.dlc = { n: 2, f: 3, i: 0, est: 'luta', mortos: o.mortos || 0, total: TRICE_N, txt: '', vl: g, vz: 0, dup: rnd(12, 18), meio: (o.mortos || 0) >= 150 }; G.passoX = passoG3; G.dif = (n > 0 ? .68 : 1.45) * [1, 1, .8, .62][nivel]; Som.musica('final'); arrumaG2(); formaG(n, 'trice', TRICE_N, .98, 4.6); comecaVil(g, o, n);
-  G.aoVencer = () => vitG(G.dlc, finalG); G.aoMetade = () => { Falas.uma('gelcrex', 'Eu sobrevivi a um meteoro!'); levantaTodos(.4); }; entraLuta('lightblade'); poe(g, 'inv', 1); G.aviso = { t: 4, x: 'Gelc tiranossauro e 300 mini tricerátops!' }; depois(6, () => { if (G.ativo) G.aviso = { t: 5, x: 'Quando ele soprar gelo, use os raios do Light Blade (Q) para vencer o sopro!' }; });
+  const g = G.gelc, n = TRICE_N - (o.mortos || 0); G.dlc = { fila: Math.max(0, n - CENA_N), n: 2, f: 3, i: 0, est: 'luta', mortos: o.mortos || 0, total: TRICE_N, txt: '', vl: g, vz: 0, dup: rnd(12, 18), meio: (o.mortos || 0) >= TRICE_N / 2 }; G.passoX = passoG3; G.dif = (n > 0 ? .68 : 1.45) * [1, 1, .8, .62][nivel]; Som.musica('final'); arrumaG2(); formaG(Math.min(n, CENA_N), 'trice', CENA_N, .98, 4.6); comecaVil(g, o, n);
+  G.aoVencer = () => vitG(G.dlc, finalG); G.aoMetade = () => { Falas.uma('gelcrex', 'Eu sobrevivi a um meteoro!'); levantaTodos(.4); }; entraLuta('lightblade'); poe(g, 'inv', 1); G.aviso = { t: 4, x: 'Gelc tiranossauro e 150 mini tricerátops!' }; depois(6, () => { if (G.ativo) G.aviso = { t: 5, x: 'Quando ele soprar gelo, use os raios do Light Blade (Q) para vencer o sopro!' }; });
 }
 function choqueG(D, g, lb) { // raio de fogo contra sopro de gelo
   D.chq = G.t + 6; const a = bocaR(g), b = centro(lb).add(v3(0, .3, 0)), m = a.clone().lerp(b, .5); FX.feixe(b, m, '#ff7a1e', .4, .8); FX.feixe(b, m, '#fff0c0', .14, .8); FX.feixe(a, m, '#7fdcff', .5, .8); FX.feixe(a, m, '#ffffff', .18, .8); FX.esferaLuz(m, '#ffffff', 3.4, .7); poe(lb, 'inv', 1.6); Som.toca('fogo', 2); Som.toca('gelo', 2); treme(.5);
   depois(.7, () => { if (g.morto) return; FX.explosao(m, '#ff7a1e', 6); FX.explosao(m, '#7fdcff', 5); estilhaca(m, 26, 2); Som.toca('expl', 2); treme(1); poe(g, 'stun', 3); g.varre = 0; g.ocup = 3; dano(g, 1600, lb, { crit: 1 }); G.aviso = { t: 3, x: 'O fogo venceu o gelo! O Gelc ficou tonto: ataquem!' }; Falas.uma('lightblade', 'Fogo derrete gelo. Simples assim.'); });
 }
 function passoG3(dt) {
-  const D = G.dlc; if (!D || D.f !== 3) return; prendeArena(); if (!G.ativo || D.est !== 'luta') return; const g = D.vl, v = contaE(), lb = herG('lightblade'); D.mortos = TRICE_N - v; naVez(D, dt); if ((D.dup -= dt) <= 0) D.dup = duplaBlade() ? rnd(26, 34) : 3;
+  const D = G.dlc; if (!D || D.f !== 3) return; prendeArena(); if (!G.ativo || D.est !== 'luta') return; const g = D.vl, v = reforca(D, dt, novoTrice, entraGelo), lb = herG('lightblade'); D.mortos = TRICE_N - v; naVez(D, dt); if ((D.dup -= dt) <= 0) D.dup = duplaBlade() ? rnd(26, 34) : 3;
   if (lb && !lb.caido && lb.raiosT > G.t && g.an && g.an.k === 'sopro' && !(D.chq > G.t) && Math.abs(angDif(lb.yaw, Math.atan2(g.pos.x - lb.pos.x, g.pos.z - lb.pos.z))) < .7) choqueG(D, g, lb);
-  const tx = v ? `Mini tricerátops: ${D.mortos} de ${TRICE_N}` : V.gelcrex.titulo; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; }
+  const tx = v ? `Restam ${v} mini tricerátops` : V.gelcrex.titulo; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; }
   if (v && g.vida <= g.piso + 1 && !D.prot) { D.prot = 1; G.aviso = { t: 4, x: 'Os mini tricerátops dão força ao Gelc! Derrote todos eles.' }; }
-  if (D.mortos >= 150 && !D.meio) { D.meio = 1; levantaTodos(.4); falaG([[outroG('lightblade'), 'Eles são fofos, mas são muitos!'], ['lightblade', 'Metade já foi!']], 'gm3'); }
+  if (D.mortos >= TRICE_N / 2 && !D.meio) { D.meio = 1; levantaTodos(.4); falaG([[outroG('lightblade'), 'Eles são fofos, mas são muitos!'], ['lightblade', 'Metade já foi!']], 'gm3'); }
   if (!v && g.piso) { g.piso = 0; G.dif = 1.45 * [1, 1, .8, .62][nivel]; levantaTodos(.4); Falas.uma('gelcrex', 'Eu não preciso de ninguém!'); G.aviso = { t: 3.4, x: 'Agora é só o Gelc!' }; }
 }
 function ovos(n) { // ovos de gelo que racham e soltam os tricerátops
   const g = geo('ovoG', () => { const e = new THREE.SphereGeometry(.42, 14, 12), P = e.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setXYZ(i, P.getX(i) * (y > 0 ? 1 - y * .5 : 1), y * 1.3 + .46, P.getZ(i) * (y > 0 ? 1 - y * .5 : 1)); } e.computeVertexNormals(); return e; }), im = new THREE.InstancedMesh(g, matGelo(), n), M = new THREE.Matrix4(); im.frustumCulled = false; G.cenaR.add(im); return { im, poe(L, k) { L.forEach((s, i) => { const f = k(i); M.makeRotationY(i).setPosition(s.pos.x + (f > 0 && f < 1 ? rnd(-.03, .03) : 0), 0, s.pos.z); if (f >= 1) M.scale(v3(0, 0, 0)); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; }, tira() { if (im.parent) im.parent.remove(im); } };
 }
 function abreG3(depoisDe) {
-  const g = G.gelc, a = G.her.find(h => h.id !== 'lightblade'), lb = herG('lightblade'), L = [], S = formaG(TRICE_N, 'trice', TRICE_N, .98, 4.6), ov = ovos(TRICE_N), at = S.map(() => rnd(.12, .85)); S.forEach(s => { s.oculto = 1; }); ov.poe(S, () => 0); G.ctrl = null; g.trono = 1; G.clarao = { c: '#ffffff', t: 1.4 };
+  const g = G.gelc, a = G.her.find(h => h.id !== 'lightblade'), lb = herG('lightblade'), L = [], S = formaG(CENA_N, 'trice', CENA_N, .98, 4.6), ov = ovos(CENA_N), at = S.map(() => rnd(.12, .85)); S.forEach(s => { s.oculto = 1; }); ov.poe(S, () => 0); G.ctrl = null; g.trono = 1; G.clarao = { c: '#ffffff', t: 1.4 };
   L.push({ d: 4.6, fov: 54, ini() { anda(g, 'ruge', 4); Som.toca('ruge', 2.4); Som.toca('expl', 1.4); for (let i = 0; i < 14; i++) estilhaca(v3(rnd(-9, 9), rnd(8, 13), rnd(-14, 2)), 8, 3); }, cam(t) { treme(.35 * (1 - t)); neve(v3(0, 2, -7), 4, 6, 6); olha(v3(lerp(7, 5, t), lerp(1, 1.8, t), lerp(6, 7.5, t)), v3(0, lerp(3.4, 4.4, t), -7)); } });
   L.push(fala(a, a.id, 'Isso não é um disfarce. Isso é um tiranossauro!'));
   L.push({ d: 5, fov: 48, ini() { Som.toca('gelo', 2); }, cam(t) { ov.poe(S, i => clamp((t - at[i] + .1) / .1)); S.forEach((s, i) => { if (s.oculto && t > at[i]) { s.oculto = 0; if (i % 6 === 0) { estilhaca(v3(s.pos.x, .5, s.pos.z), 5); Som.toca('gelo', .3); } } }); passoTropa(.016); const k = suave(t); olha(v3(lerp(-3, -8, k), lerp(1, 4.4, k), lerp(5, 11, k)), v3(lerp(-7, 0, k), lerp(.4, 1.6, k), lerp(-3, -7, k))); }, sai() { S.forEach(s => { s.oculto = 0; }); ov.tira(); } });
-  L.push(fala(lb, 'lightblade', 'Trezentos bichinhos e um bichão. Fiquem perto de mim!'));
+  L.push(fala(lb, 'lightblade', 'Cento e cinquenta bichinhos e um bichão. Fiquem perto de mim!'));
   cine(L, () => { S.forEach(s => { s.oculto = 0; }); ov.tira(); depoisDe(); });
 }
 function iniciaG3() { espera(() => { $('#menu').hidden = $('#selecao').hidden = true; Falas.limpa(true); Conv.usadas.clear(); Conv.t = 14; montaG3(); Som.musica(null); if (J.semCine) return comecaG3(); abreG3(() => comecaG3()); }); }
