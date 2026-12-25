@@ -7,6 +7,13 @@ const M3D = {};
 const CLIPES = { // golpe: gravação, quadro em que a mão acerta, primeiro quadro usado, ritmo depois do golpe
   socoE: ['jab', 6, 3, 1.3], socoD: ['direto', 8, 4, 1.3], gancho: ['gancho', 8, 1, 1.25]
 };
+const INTEIRO = { // golpes de corpo inteiro (Mixamo): gravação e, em cada instante (s), o quadro que aparece
+  voadora: ['voadora', [[0, 2], [.13, 9], [.4, 16], [.62, 26], [.8, 33]]],
+  mergulho: ['queda', [[0, 3], [.3, 12], [.55, 20], [.75, 25], [2, 27]]],
+  chao: ['queda', [[0, 28], [.12, 34], [.42, 44], [.72, 69], [.9, 76]]],
+  ceu: ['poder', [[0, 2], [.3, 10], [.55, 19], [1.05, 24]]]
+};
+const noTempo = (L, t) => { let i = 1; while (i < L.length - 1 && L[i][0] < t) i++; const a = L[i - 1], b = L[i]; return lerp(a[1], b[1], clamp((t - a[0]) / (b[0] - a[0]))); };
 function leGlb(b) {
   const v = new DataView(b), n = v.getUint32(12, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n, T = { 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, K = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
   return { d, a(i) { const q = d.accessors[i], w = d.bufferViews[q.bufferView]; return new T[q.componentType](b, o + w.byteOffset, q.count * K[q.type]); }, attr(i) { const q = d.accessors[i]; return new THREE.BufferAttribute(this.a(i), K[q.type], !!q.normalized); } };
@@ -63,17 +70,20 @@ function corpoSegue(r, u, dt) {
   // pose de comando, no espaço do corpo
   const w = (k, p) => { const q = W3[k] || (W3[k] = new Q4()); q.copy(J[k].quaternion); if (p) q.premultiply(W3[p]); }; w('quadril'); w('tronco', 'quadril'); w('cabeca', 'tronco'); for (const l of ['E', 'D']) { w('a' + l, 'tronco'); w('b' + l, 'a' + l); w('c' + l, 'quadril'); w('p' + l, 'c' + l); w('f' + l, 'p' + l); }
   // o que está acontecendo
-  if (at && at !== S.an) { const c = CLIPES[at.k]; S.golpe = c && C3[c[0]] ? { c, t: 0, tp: at.d * .32, fim: C3[c[0]].n - 1 } : null; } S.an = at;
+  if (at && at !== S.an) { const c = CLIPES[at.k]; const h = INTEIRO[at.k]; S.golpe = h && C3[h[0]] ? { h, t: 0, fim: h[1][h[1].length - 1][0] } : c && C3[c[0]] ? { c, t: 0, tp: at.d * .32, fim: C3[c[0]].n - 1 } : null; } S.an = at;
   const wl = clamp((u.sPa || 0) * 1.15 - .1) * (u.caido || noAr ? 0 : 1), livre = !at && !pa && !(st.stun > 0) && !u.dash, wlc = wl * (livre ? 1 : 0), quieto = !u.caido && !noAr && livre && !u.combate && u.sV < .45 && !(u.sAt > .05); S.wlc = damp(S.wlc || 0, wlc, 16, dt); S.wp = damp(S.wp, quieto ? 1 : 0, 7, dt); S.wc = damp(S.wc, u.caido ? 1 : 0, 14, dt); S.tc = u.caido ? S.tc + dt : S.wc < .05 ? 0 : S.tc;
   const V = u.sV / r.esc, kc = suave(clamp((V - 1.7) / 1.6)), re = (u.sRe || 1) < 0, ks = re ? 0 : suave(clamp((V - 4.4) / 2)), fE = ((u.fas / TAU) % 1 + 1) % 1, fz = re ? 1 - fE : fE, fr = c => (((fz + c.pe) % 1 + 1) % 1) * (c.n - 1);
-  let gw = 0, gf = 0, gc = null; if (S.golpe) { const q = S.golpe; q.t += dt; gc = C3[q.c[0]]; gf = q.t < q.tp ? lerp(q.c[2], q.c[1], q.t / q.tp) : q.c[1] + Math.max(0, q.t - q.tp - .035) * M.fps * q.c[3]; gw = clamp(q.t / .045) * (1 - suave(clamp((gf - q.fim + 9) / 9))); if (gf >= q.fim) S.golpe = null; }
+  let gw = 0, gf = 0, gc = null, gi3 = 0; if (S.golpe && S.golpe.h) { const q = S.golpe; q.t += dt; gc = C3[q.h[0]]; gf = noTempo(q.h[1], q.t); gi3 = 1; gw = clamp(q.t / .07) * (1 - suave(clamp((q.t - q.fim + .18) / .18))) * (at ? 1 : 1 - wl); if (q.t >= q.fim) S.golpe = null; }
+  else if (S.golpe) { const q = S.golpe; q.t += dt; gc = C3[q.c[0]]; gf = q.t < q.tp ? lerp(q.c[2], q.c[1], q.t / q.tp) : q.c[1] + Math.max(0, q.t - q.tp - .035) * M.fps * q.c[3]; gw = clamp(q.t / .045) * (1 - suave(clamp((gf - q.fim + 9) / 9))); if (gf >= q.fim) S.golpe = null; }
+  S.tk = pa === 'carga' ? (S.tk || 0) + dt : 0; S.wk = C3.carga ? damp(S.wk || 0, pa === 'carga' ? 1 : 0, pa === 'carga' ? 16 : 30, dt) : 0; const fk = Math.min(12, 3 + S.tk * 26) + Math.sin(S.tk * 26) * .12;
   const pit = u.pitch || 0, tz = u.tz || 0, tx = u.tx || 0, K = 1 - Math.exp(-(at || gw ? 46 : 30) * dt), fp = ((u.fas / 1.6 * M.fps) % (C3.parado.n - 1) + C3.parado.n - 1) % (C3.parado.n - 1);
   for (let i = 0; i < n; i++) {
     const nome = M.nomes[M.corpo[i]], s = SEGUE[nome], q = _q.copy(W3[s[0]]), lado = nome.slice(-1), braco = nome[0] === 'u' || nome[0] === 'l' || nome[0] === 'h', cima = CIMA[nome] === undefined ? 1 : CIMA[nome], gi = GIRO[nome] || 0; if (s[1]) q.slerp(W3[s[1]], s[2]); if (braco) q.multiply(DESCE[lado]);
     const a = lerp(wl, S.wlc, cima); // correndo: as pernas seguem a gravação; de cima só quando não há golpe
     if (a > .001) { quadro3d(C3.anda, n, fr(C3.anda), i, _q2).slerp(quadro3d(C3.trote, n, fr(C3.trote), i, _q3), kc); if (ks > .001) _q2.slerp(quadro3d(C3.pique, n, fr(C3.pique), i, _q3), ks); if (gi) _q2.premultiply(_q3.setFromAxisAngle(EY, (u.sTh || 0) * gi)); q.slerp(_q2, a); }
     if (S.wp > .001) q.slerp(quadro3d(C3.parado, n, fp, i, _q2), S.wp);
-    if (gw > .001) { quadro3d(gc, n, gf, i, _q2); if (cima === 1 && nome !== 'Head') _q2.premultiply(_q3.setFromAxisAngle(EX, -pit * .85)); q.slerp(_q2, gw * lerp(1, cima, Math.max(wl, noAr ? 1 : 0))); }
+    if (S.wk > .001) q.slerp(quadro3d(C3.carga, n, fk, i, _q2), S.wk * lerp(1, cima, wl) * (braco ? .2 : 1)); // o punho armado vem da pose do jogo; pernas e tronco, da gravação
+    if (gw > .001) { quadro3d(gc, n, gf, i, _q2); if (!gi3 && cima === 1 && nome !== 'Head') _q2.premultiply(_q3.setFromAxisAngle(EX, -pit * .85)); q.slerp(_q2, gi3 ? gw : gw * lerp(1, cima, Math.max(wl, noAr ? 1 : 0))); }
     const lv = Math.max(S.wlc, S.wp, gw); if (cima && lv > .01 && (tz || tx)) q.premultiply(_q3.set(.17 * tz * lv * cima, 0, -.15 * tx * lv * cima, 1).normalize()); if (nome === 'Head' && lv > .01 && pit) q.premultiply(_q3.setFromAxisAngle(EX, -pit * .45 * lv));
     if (S.wc > .001) q.slerp(quadro3d(C3.cai, n, S.tc * M.fps * 1.25, i, _q2), S.wc);
     if (S.novo) D[i].copy(q); else D[i].slerp(q, K);
