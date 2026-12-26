@@ -35,11 +35,17 @@ const Conta = {
     return { nid: hex(await crypto.subtle.digest('SHA-256', t.encode('tfpiloto-nick|' + n))), id: hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode('tfpiloto|' + n), iterations: 250000 }, k, 256)) };
   },
   // ----- salvar -----
+  // Antes de enviar, confere se o progresso do navegador ainda é deste jogador. Sem isso, limpar os dados do navegador ou trocar de nick em outra aba apagaria a campanha na internet
+  confere() {
+    if (!this.eu) return true; const c = this.le('tfpiloto_conta'); if (c && c.id === this.eu.id) return true;
+    if (c) { this.eu = null; location.reload(); return false; } // outra aba trocou de jogador
+    this.aplica(this.eu.env || '{}'); this.guardaEu(); this.ultFoto = this.foto(); return !!this.le('tfpiloto_conta'); // dados limpos: põe de volta o último progresso salvo
+  },
   sujo() { return !!this.eu && this.foto() !== this.eu.env; },
   mostra(t) { this.est = t; const e = this.eu, s = !e ? 'Sem nick: progresso só neste navegador' : { ok: 'progresso salvo', indo: 'salvando…', fora: 'sem conexão, salvo só neste navegador' }[t] || ''; $('#jogN').textContent = e ? e.nick : ''; $('#jogS').textContent = s; $('#fS').textContent = e ? (t === 'ok' ? 'Progresso salvo. Pode sair e continuar depois.' : t === 'indo' ? 'Salvando o progresso…' : 'Sem conexão. O progresso ficou neste navegador e será enviado depois.') : 'Progresso salvo só neste navegador.'; $('#bJog').textContent = e ? 'Trocar' : 'Entrar'; },
-  salva(solto) { if (this.indo) return this.indo; if (!this.sujo()) { if (this.eu && this.eu.v) this.mostra('ok'); return Promise.resolve(); } this.ultT = Date.now(); this.mostra('indo'); return this.indo = this.envia(solto).then(() => this.mostra('ok'), () => this.mostra('fora')).then(() => { this.indo = null; }); },
+  salva(solto) { if (this.indo) return this.indo; if (!this.confere()) { if (this.eu) this.mostra('fora'); return Promise.resolve(); } if (!this.sujo()) { if (this.eu && this.eu.v) this.mostra('ok'); return Promise.resolve(); } this.ultT = Date.now(); this.mostra('indo'); return this.indo = this.envia(solto).then(() => this.mostra('ok'), () => this.mostra('fora')).then(() => { this.indo = null; }); },
   async envia(solto) {
-    const e = this.eu; for (let i = 0; i < 3; i++) {
+    const e = this.eu; for (let i = 0; i < 3; i++) { if (i && !this.confere()) return;
       const f = this.foto(), r = await this.pede('/campanhas/' + e.id + (e.v ? '?currentDocument.updateTime=' + encodeURIComponent(e.v) : ''), { fields: this.campos(e.nick, f, e.em || Date.now()) }, 'PATCH', solto); if (this.eu !== e) return;
       if (r.s === 200) { e.v = r.d.updateTime; e.env = f; this.guardaEu(); return; }
       if (r.s !== 400 && r.s !== 404 && r.s !== 409) throw Error('banco ' + r.s); // outro aparelho salvou antes: busca, junta e tenta de novo
@@ -47,7 +53,7 @@ const Conta = {
     } throw Error('ocupado');
   },
   olha() { // de tempos em tempos vê se o progresso mudou; na luta envia no máximo uma vez por minuto
-    if (!this.eu) return; if (J.modo === 'menu' && !document.hidden && !this.indo && $('#conta').hidden && Date.now() - this.ultB > 45000) { this.traz().then(() => this.mostra(this.est)); return; } const f = this.foto(); if (f !== this.ultFoto) { this.ultFoto = f; if (f !== this.eu.env) { this.eu.em = Date.now(); this.guardaEu(); } }
+    if (!this.eu || !this.confere()) return; if (J.modo === 'menu' && !document.hidden && !this.indo && $('#conta').hidden && Date.now() - this.ultB > 45000) { this.traz().then(() => this.mostra(this.est)); return; } const f = this.foto(); if (f !== this.ultFoto) { this.ultFoto = f; if (f !== this.eu.env) { this.eu.em = Date.now(); this.guardaEu(); } }
     if (f !== this.eu.env && Date.now() - this.ultT > (J.modo === 'luta' || J.modo === 'cine' ? 60000 : this.est === 'fora' ? 15000 : 1500)) this.salva();
   },
   // ----- entrar -----
@@ -56,7 +62,7 @@ const Conta = {
   },
   async traz() { // vê se outro aparelho salvou algo mais novo
     const e = this.eu; if (!e || this.indo) return; this.ultB = Date.now();
-    try { const n = await this.busca(e.id); if (this.eu !== e || this.indo) return; if (n && n.v !== e.v) { if (this.sujo()) this.aplica(this.junta(this.foto(), n.dados, (e.em || 0) >= n.em, e.env)); else this.aplica(n.dados); e.v = n.v; e.env = n.dados; this.guardaEu(); } else if (!n) { e.v = null; e.env = ''; } this.est = 'ok'; } catch (x) { this.est = 'fora'; }
+    try { const n = await this.busca(e.id); if (this.eu !== e || this.indo || !this.confere()) return; if (n && n.v !== e.v) { if (this.sujo()) this.aplica(this.junta(this.foto(), n.dados, (e.em || 0) >= n.em, e.env)); else this.aplica(n.dados); e.v = n.v; e.env = n.dados; this.guardaEu(); } else if (!n) { e.v = null; e.env = ''; } this.est = 'ok'; } catch (x) { this.est = 'fora'; }
     this.ultFoto = this.foto();
   },
   troca(novo, dados) { // guarda o progresso de quem estava jogando e põe o do novo jogador
@@ -83,7 +89,7 @@ const Conta = {
   F.onsubmit = async e => {
     e.preventDefault(); if ($('#cOk').disabled) return; Som.ligar(); const nick = $('#cNick').value.trim().replace(/\s+/g, ' '), pin = $('#cPin').value;
     if (nick.length < 2) { erro('Escreva um nick com 2 letras ou mais.'); $('#cNick').focus(); return; } if (!/^\d{4,8}$/.test(pin)) { erro('O PIN precisa ter de 4 a 8 números.'); $('#cPin').focus(); return; }
-    if (Conta.novo && $('#cPin2').value !== pin) { erro('Os dois PINs estão diferentes.'); $('#cPin2').focus(); return; } if (!window.crypto || !crypto.subtle) { erro('Este navegador não permite usar nick. Jogue sem nick.'); return; }
+    if (Conta.novo && $('#cPin2').value !== pin) { erro('Os dois PINs estão diferentes.'); $('#cPin2').focus(); return; } Conta.poe('tfpiloto_prova', 1); if (!Conta.le('tfpiloto_prova')) { erro('Este navegador está bloqueando o salvamento. Saia da janela anônima ou jogue sem nick.'); return; } Conta.poe('tfpiloto_prova', null); if (!window.crypto || !crypto.subtle) { erro('Este navegador não permite usar nick. Jogue sem nick.'); return; }
     trava(true); erro('Procurando…'); let r = 'fora'; try { r = await (Conta.novo ? Conta.cria(nick, pin) : Conta.entra(nick, pin)); } catch (x) { } trava(false);
     if (r === 'ok') { erro(''); Som.toca('ok'); Conta.fecha(); menu(); return; }
     if (r === 'novo') { Conta.novo = true; $('#cRep').hidden = false; $('#cOk').textContent = 'Criar nick'; erro('Esse nick ainda não existe. Para criar, repita o PIN. Anote bem: sem ele não dá para recuperar a campanha.'); $('#cPin2').focus(); return; }
@@ -92,5 +98,6 @@ const Conta = {
   $('#cSem').onclick = async () => { Som.ligar(); if (Conta.eu) { trava(true); await Conta.salva(); trava(false); Conta.troca(null); } else Conta.poe('tfpiloto_conta', { sem: 1 }); Som.toca('ok'); Conta.fecha(); menu(); };
   $('#cX').onclick = () => Conta.fecha(); $('#bJog').onclick = () => { Som.ligar(); Som.toca('clique'); Conta.abre(); };
   setInterval(() => { if (typeof J !== 'undefined' && J.modo !== 'carga') Conta.olha(); }, 2000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) Conta.ultB = 0; if (document.hidden && Conta.eu && Conta.sujo()) { Conta.eu.em = Date.now(); Conta.salva(true); } }); addEventListener('online', () => { if (Conta.eu) Conta.salva(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Conta.ultB = 0; if (document.hidden && Conta.eu && Conta.confere() && Conta.sujo()) { Conta.eu.em = Date.now(); Conta.salva(true); } }); addEventListener('online', () => { if (Conta.eu) Conta.salva(); });
+  addEventListener('storage', e => { if (e.key !== 'tfpiloto_conta' || !e.newValue) return; const c = Conta.le('tfpiloto_conta') || {}; if ((c.id || '') !== (Conta.eu ? Conta.eu.id : '')) { Conta.eu = null; location.reload(); } });
 }
