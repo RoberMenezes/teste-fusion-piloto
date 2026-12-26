@@ -16,7 +16,9 @@ const INTEIRO = { // golpes de corpo inteiro (Mixamo): gravação e, em cada ins
 // golpes próprios de cada herói; com * no nome, vale quando o golpe é dado em investida
 const GOLPES = {
   glilda: { chute: ['chute', [[0, 11], [.07, 17], [.16, 19], [.3, 26], [.42, 30]]], 'chute*': ['voadora', [[0, 2], [.1, 9], [.24, 16], [.46, 26], [.62, 33]]], giro: ['chutegiro', [[0, 6], [.12, 16], [.22, 21], [.34, 29], [.46, 34]]] },
-  shurick: { corteD: ['garras', 15, 9, 1.2, 21], corteE: ['garras', 6, 1, 1.2, 12], 'corteD*': ['salto', [[0, 5], [.14, 15], [.32, 31], [.4, 38], [.56, 42], [.85, 48]]] }
+  shurick: { corteD: ['garras', 15, 9, 1.2, 21], corteE: ['garras', 6, 1, 1.2, 12], 'corteD*': ['salto', [[0, 5], [.14, 15], [.32, 31], [.4, 38], [.56, 42], [.85, 48]]] },
+  garraveloz: { corteD: ['garras', 15, 10, 1.4, 21], corteE: ['garras', 6, 1, 1.4, 12] },
+  shadow: { ceu: ['magiaf', [[0, 2], [.25, 11], [.5, 15], [.9, 17]]], chao: ['magiaf', [[0, 18], [.08, 23], [.16, 27], [.4, 34], [.62, 44]]], magia: ['magiaf', [[0, 3], [.28, 15], [.42, 24], [.5, 27], [.85, 34], [1.1, 44]]] }
 };
 const noTempo = (L, t) => { let i = 1; while (i < L.length - 1 && L[i][0] < t) i++; const a = L[i - 1], b = L[i]; return lerp(a[1], b[1], clamp((t - a[0]) / (b[0] - a[0]))); };
 function leGlb(b) {
@@ -24,11 +26,11 @@ function leGlb(b) {
   return { d, a(i) { const q = d.accessors[i], w = d.bufferViews[q.bufferView]; return new T[q.componentType](b, o + w.byteOffset, q.count * K[q.type]); }, attr(i) { const q = d.accessors[i]; return new THREE.BufferAttribute(this.a(i), K[q.type], !!q.normalized); } };
 }
 function leImagem(url, cor) { return new Promise((ok, no) => new THREE.TextureLoader().load(url, t => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (cor) t.encoding = THREE.sRGBEncoding; t.anisotropy = QL > 1 ? 8 : 2; ok(t); }, undefined, no)); }
-const HEROIS3D = { fern: {}, glilda: { cabelo: 1 }, shurick: { rosto: 1 } }; // quem já tem corpo novo; cabelo e rosto: texturas próprias
+const HEROIS3D = { fern: {}, glilda: { cabelo: 1 }, shurick: { rosto: 1 }, garraveloz: { rosto: 1 }, shadow: { rosto: 1, mascara: 1 } }; // quem já tem corpo novo; cabelo, rosto e máscara: texturas próprias
 const GLB3D = {}, baixa3d = u => GLB3D[u] || (GLB3D[u] = fetch('modelos3d/' + u + '.glb').then(r => { if (!r.ok) throw Error('sem modelo'); return r.arrayBuffer(); }).then(leGlb).catch(e => { delete GLB3D[u]; throw e; }));
 // as animações gravadas ficam no arquivo do Fern e servem para todos
 async function carrega3d(id, n) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
-  const P = 'modelos3d/' + id, alta = n > 0, k = id + (alta ? '-alta' : '-leve'); if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto] = await Promise.all([baixa3d(k), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), leImagem(P + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, HEROIS3D[id].cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, HEROIS3D[id].rosto ? leImagem(P + '-rosto.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto }, mv); }
+  const P = 'modelos3d/' + id, alta = n > 0, k = id + (alta ? '-alta' : '-leve'); if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d(k), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), leImagem(P + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, HEROIS3D[id].cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, HEROIS3D[id].rosto ? leImagem(P + '-rosto.jpg', 1) : null, HEROIS3D[id].mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
   M3D[id] = M3D[k];
 }
 const carregaHerois3d = (n = QL) => Promise.all(Object.keys(HEROIS3D).map(id => carrega3d(id, n).catch(() => { }))); // se faltar arquivo, fica o modelo antigo
@@ -57,15 +59,16 @@ function corpo3d(M, o, cara) { // cara: qual cabeça usar, quando o herói tem m
   const esq = new THREE.Skeleton(B, M.inv.map(m => m.clone())), rig = { g, J, mat, prop: {}, tipo: 'h', pose: {}, esc: o.esc || 1, m3d: M, ossos: B, golpes: o.golpes, fecha: o.fecha || 1 };
   const veste = (q, op, sombra = true) => { const m = matCorpo(Object.assign({ skinning: true }, op)); m.userData.flash = mat.userData.flash; const s = new THREE.SkinnedMesh(q, m); s.castShadow = sombra; s.receiveShadow = true; g.add(s); s.bind(esq, new THREE.Matrix4()); return s; };
   if (!M.pronto) { M.pronto = 1; for (const k in M.geos) { const q = M.geos[k], n = q.attributes.position.count, P = q.attributes.position, c = new Float32Array(n * 3).fill(1), t = new Float32Array(n * 3); for (let i = 0; i < n; i++) t.set(o.tinta(k, P.getX(i), P.getY(i), P.getZ(i)), i * 3); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.setAttribute('mat', new THREE.BufferAttribute(t, 3)); } M.acess = acessorios(M, o.monta); M.extra = {}; for (const k in o.caras || {}) M.extra[k] = acessorios(M, o.caras[k]); }
-  const rl = M.tex.rel ? { normalMap: M.tex.rel, normalScale: new THREE.Vector2(1, -1) } : {}; rig.pele = veste(M.geos.corpo, Object.assign({ map: M.tex.cor }, rl)); if (cara !== 'mascara') rig.olhos = veste(M.geos.olhos, { map: M.tex.olho }, false); if (cara) { rig.cara = veste(M.geos[cara], cara === 'rosto' ? { map: M.tex.rosto } : Object.assign({ map: M.tex.cor }, rl)); rig.extra = veste(M.extra[cara], {}); } rig.acess = veste(M.acess, {}); if (M.tex.cabelo) rig.cabelo = veste(M.geos.cabelo, { map: M.tex.cabelo });
+  const rl = M.tex.rel ? { normalMap: M.tex.rel, normalScale: new THREE.Vector2(1, -1) } : {}; rig.pele = veste(M.geos.corpo, Object.assign({ map: M.tex.cor }, rl)); if (cara !== 'mascara') rig.olhos = veste(M.geos.olhos, { map: M.tex.olho }, false); if (cara) { rig.cara = veste(M.geos[cara], cara === 'rosto' ? { map: M.tex.rosto } : Object.assign({ map: M.tex.cor }, rl)); rig.extra = veste(M.extra[cara], {}); } rig.acess = veste(M.acess, {}); if (M.tex.mascara) rig.mascara = veste(M.geos.mascara, { map: M.tex.mascara }); if (M.tex.cabelo) rig.cabelo = veste(M.geos.cabelo, { map: M.tex.cabelo });
   rig.novoProp = (n, pai, fn, vis = true, op) => { const m = new Molde(); fn(m); const x = m.malha(op ? matCorpo(op) : mat); x.visible = vis; J[pai].add(x); return rig.prop[n] = x; };
+  rig.prop3d = (n, osso, fn, vis) => { const m = new Molde(); fn(m); const x = m.malha(mat), i = M.id[osso]; x.visible = vis; x.matrixAutoUpdate = false; x.matrix.copy(M.inv[i]); B[i].add(x); return rig.prop[n] = x; }; // peça que aparece e some, desenhada na pose de braços abertos
   rig.mao3d = l => { const b = B[M.id['middle_01_' + (l === 'E' ? 'l' : 'r')]]; b.updateWorldMatrix(true, false); return v3().setFromMatrixPosition(b.matrixWorld); };
   rig.s3d = { D: M.corpo.map(() => new Q4()), novo: 1, wp: 0, wc: 0, y: M.WP[0].y, tc: 0, mao: 1 }; rig.segue = (u, dt) => corpoSegue(rig, u, dt); g.scale.setScalar(rig.esc); return rig;
 }
 // botas, punhos, cabelo e sobrancelha: formas do próprio jogo, presas aos ossos novos
 function acessorios(M, monta) {
   const P = [], N = [], K = [], R = [], I = [], SI = [], SW = [];
-  const prende = (m, osso) => { const b = P.length / 3; for (const i of m.i) I.push(b + i); for (let i = 0; i < m.p.length; i += 3) { const w = typeof osso === 'function' ? osso(m.p[i], m.p[i + 1], m.p[i + 2]) : [osso, osso, 1]; SI.push(M.id[w[0]], M.id[w[1]], 0, 0); SW.push(w[2], 1 - w[2], 0, 0); } for (const [a, q] of [[P, m.p], [N, m.n], [K, m.c], [R, m.m]]) for (const x of q) a.push(x); };
+  const prende = (m, osso) => { const b = P.length / 3; for (const i of m.i) I.push(b + i); for (let i = 0; i < m.p.length; i += 3) { const w = typeof osso === 'function' ? osso(m.p[i], m.p[i + 1], m.p[i + 2]) : [osso, osso, 1]; if (w[0].map) for (let k = 0; k < 4; k++) { SI.push(w[k] ? M.id[w[k][0]] : 0); SW.push(w[k] ? w[k][1] : 0); } else { SI.push(M.id[w[0]], M.id[w[1]], 0, 0); SW.push(w[2], 1 - w[2], 0, 0); } } for (const [a, q] of [[P, m.p], [N, m.n], [K, m.c], [R, m.m]]) for (const x of q) a.push(x); };
   monta(prende, M); const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setIndex(I); g.setAttribute('position', F(P, 3)); g.setAttribute('normal', F(N, 3)); g.setAttribute('color', F(K, 3)); g.setAttribute('mat', F(R, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', F(SW, 4)); g.boundingSphere = new THREE.Sphere(v3(0, .9, 0), 2.4); return g;
 }
 function anel3d(M, eixo, y, s) { const P = M.geos.corpo.attributes.position; let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let i = 0; i < P.count; i++) { const x = P.getX(i) * s, z = P.getZ(i); if (Math.abs(P.getY(i) - y) > .022 || x < 0) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { x: (x0 + x1) / 2 * s, z: (z0 + z1) / 2, a: (x1 - x0) / 2, b: (z1 - z0) / 2 }; } // medida da perna naquela altura
@@ -185,3 +188,42 @@ const SHURICK = {
 };
 MODELO.shurickAntiga = MODELO.shurick; // reserva: usada se o arquivo faltar
 MODELO.shurick = (mascara = true) => M3D.shurick ? corpo3d(M3D.shurick, SHURICK, mascara ? 'mascara' : 'rosto') : MODELO.shurickAntiga(mascara);
+// ----- Garotos: Garraveloz e Shadow Blade -----
+function cabelo3d(M, m, o) { // mechas espetadas sobre o cabelo raspado
+  const G = M.geos.raspado, I = G.index, P = G.attributes.position, A = v3(), B = v3(), C = v3(), ce = v3(0, 1.72, -.02), ar = []; let tot = 0, sd = o.sd || 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, n = QL > 0 ? o.n : Math.round(o.n * .45), gr = QL > 0 ? 1 : 1.4;
+  m.add(G, o.c1); for (let i = 0; i < I.count; i += 3) { A.fromBufferAttribute(P, I.getX(i)); B.fromBufferAttribute(P, I.getX(i + 1)).sub(A); C.fromBufferAttribute(P, I.getX(i + 2)).sub(A); ar.push(tot += B.cross(C).length()); }
+  for (let k = 0; k < n; k++) { const q = R() * tot, t = Math.max(0, ar.findIndex(a => a >= q)) * 3, a = R(), b = R() * (1 - a); A.fromBufferAttribute(P, I.getX(t)).multiplyScalar(1 - a - b).addScaledVector(B.fromBufferAttribute(P, I.getX(t + 1)), a).addScaledVector(C.fromBufferAttribute(P, I.getX(t + 2)), b); const N = A.clone().sub(ce).normalize(), alto = suave(clamp((A.y - 1.70) / .10)), fr = suave(clamp((A.z - .02) / .06)) * alto, F = v3(o.dir[0], o.dir[1] - (1 - alto) * .9, lerp(o.dir[2], o.frente, fr)); F.addScaledVector(N, -F.dot(N)).normalize().addScaledVector(N, o.esp * lerp(.45, 1, alto)).add(v3(R() - .5, R() - .5, R() - .5).multiplyScalar(o.var)); m.add(mecha(A.clone().addScaledVector(N, -.006), F, lerp(o.lado, o.topo, alto) * (.75 + R() * .5), o.larg * gr * (.8 + R() * .5), o.queda + R() * .35, null, 4), R() < .3 ? o.c2 : o.c1); }
+}
+function cinta3d(M, y) { const P = M.geos.corpo.attributes.position; let a = 0, z0 = 9, z1 = -9; for (let i = 0; i < P.count; i++) { if (Math.abs(P.getY(i) - y) > .012 || Math.abs(P.getX(i)) > .2) continue; a = Math.max(a, Math.abs(P.getX(i))); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); } return { a, b: (z1 - z0) / 2, z: (z0 + z1) / 2 }; } // medida do tronco naquela altura
+const peGaroto = (prende, a, l) => prende(a, (X, Y, Z) => Y > .07 && Z < -.02 ? ['calf_' + l, 'foot_' + l, clamp((Y - .07) / .06)] : ['ball_' + l, 'foot_' + l, clamp((Z - .02) / .06)]);
+const PELE_R = [.5, PELE_M, 0];
+MODELO.garravelozAntigo = MODELO.garraveloz; // reserva: usado se o arquivo faltar
+const GARRAVELOZ = {
+  esc: .90, larg: .9, golpes: GOLPES.garraveloz,
+  tinta: k => k === 'olhos' ? [.2, 0, 0] : k === 'rosto' ? PELE_R : [.55, .03, .9],
+  monta: (prende, M) => {
+    const pr = T('#15161b', .5), so = T('#0a0b0e', .8), li = T('#2a6cff', .3, 0, 1.6), sb = T('#1c5f9c', .7);
+    for (const [s, l] of [[1, 'l'], [-1, 'r']]) { const x = .098 * s, a = new Molde(); botas3d(a, x, pr, so); a.add(loft([[-.128, .036, .003], [.05, .054, .003], [.165, .036, .003]], { nu: 20, nv: 8, pow: 3 }).rotateX(Math.PI / 2), li, { p: [x, .004, -.002] }); peGaroto(prende, a, l); const an = anel3d(M, 'y', .40, s), b = new Molde(); b.add(loft([[-.02, an.a + .002, an.b + .002], [-.014, an.a + .008, an.b + .008], [.014, an.a + .008, an.b + .008], [.02, an.a + .002, an.b + .002]], { nu: 28, nv: 6, aberto: 1, pow: 2 }), pr, { p: [an.x, .385, an.z] }); prende(b, 'calf_' + l); }
+    const g = new Molde(); g.add(loft([[-.03, .078, .078], [.0, .070, .072], [.045, .078, .082, -.004], [.05, .073, .077, -.004]], { nu: 40, nv: 10, aberto: 1 }), pr, { p: [0, 1.535, -.043], r: [.16, 0, 0] }); g.add(loft([[-.002, .0785, .0825], [.002, .0785, .0825]], { nu: 40, nv: 2, aberto: 1 }), li, { p: [0, 1.578, -.040], r: [.16, 0, 0] }); prende(g, 'neck_01');
+    const m = new Molde(); m.add(M.geos.sobrancelha, sb); cabelo3d(M, m, { c1: T('#1f7fcb', .5), c2: T('#4aa6ea', .42), n: 420, topo: .105, lado: .045, larg: .0115, esp: .7, dir: [-.15, .55, -.5], frente: -.1, var: .5, queda: .05, sd: 13 }); prende(m, 'Head');
+  }, caras: { rosto: (prende, M) => { const m = new Molde(); m.add(caixa(), T('#111111', .9), { p: [0, 1.66, -.04], s: [.001, .001, .001] }); prende(m, 'Head'); } }
+};
+MODELO.garraveloz = () => { if (!M3D.garraveloz) return MODELO.garravelozAntigo(); const r = corpo3d(M3D.garraveloz, GARRAVELOZ, 'rosto'); for (const [s, l, L] of [[1, 'l', 'E'], [-1, 'r', 'D']]) r.prop3d('garra' + L, 'hand_' + l, m => { for (let i = 0; i < 4; i++) m.add(mecha(v3(.735 * s, 1.462, -.010 - i * .025), v3(s, .05, (1.5 - i) * .10), .27, .012, .35), T('#2f6bff', .2, 0, 3)); }, false); return r; };
+MODELO.shadowAntigo = MODELO.shadow; // reserva: usado se o arquivo faltar
+const SHADOW = {
+  esc: .925, larg: .94, golpes: GOLPES.shadow, fecha: .3,
+  tinta: k => k === 'olhos' ? [.2, 0, 0] : k === 'rosto' ? PELE_R : k === 'mascara' ? [.5, 0, 0] : [.78, 0, .9],
+  monta: (prende, M) => {
+    const pr = T('#0f0f14', .8), bo = T('#0b0b0f', .5), so = T('#060608', .8), me = T('#6d7382', .3, .9), ci = T('#1d1f27', .5), az = T('#5fd0ff', .3, 0, 2);
+    for (const [s, l] of [[1, 'l'], [-1, 'r']]) { const a = new Molde(); botas3d(a, .098 * s, bo, so); peGaroto(prende, a, l); const an = anel3d(M, 'y', .36, s), b = new Molde(); b.add(loft([[-.035, an.a, an.b], [-.028, an.a + .009, an.b + .009], [.028, an.a + .011, an.b + .011], [.035, an.a + .003, an.b + .003]], { nu: 28, nv: 6, aberto: 1, pow: 2 }), bo, { p: [an.x, .36, an.z] }); prende(b, 'calf_' + l); }
+    // manto aberto na frente, preso na cintura; acompanha as pernas
+    const c = cinta3d(M, .97), m = new Molde(); m.add(loft([[-.52, .235, .20, -.055], [-.30, .215, .175, -.03], [-.10, c.a + .032, c.b + .034, c.z], [.0, c.a + .010, c.b + .010, c.z], [.02, c.a + .008, c.b + .008, c.z]], { nu: 56, nv: 18, a0: 2.3, a1: 7.12, aberto: 1 }), pr, { p: [0, .97, 0] }); prende(m, (X, Y) => { const k = suave(clamp((.93 - Y) / .42)) * .78, s = suave(clamp((X + .13) / .26)); return [['pelvis', 1 - k], ['thigh_l', k * s], ['thigh_r', k * (1 - s)]]; });
+    const t = new Molde(); t.add(loft([[-.022, c.a + .010, c.b + .010], [-.018, c.a + .017, c.b + .017], [.018, c.a + .017, c.b + .017], [.022, c.a + .010, c.b + .010]], { nu: 44, nv: 6, aberto: 1 }), ci, { p: [0, .975, c.z] }); t.add(caixa(), me, { p: [0, .975, c.z + c.b + .018], s: [.05, .036, .01] }); t.add(caixa(), az, { p: [0, .975, c.z + c.b + .024], s: [.018, .006, .004] }); prende(t, 'pelvis');
+    const g = new Molde(); g.add(loft([[-.03, .082, .080], [.0, .073, .074], [.03, .076, .078], [.036, .070, .072]], { nu: 40, nv: 8, aberto: 1 }), ci, { p: [0, 1.532, -.043], r: [.16, 0, 0] }); prende(g, 'neck_01');
+    const h = new Molde(), P = M.geos.mascara.attributes.position, fr = (x, y) => { let z = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - x) < .008 && Math.abs(P.getY(i) - y) < .008) z = Math.max(z, P.getZ(i)); return z; }, os = T('#e4e0d6', .5), o2 = T('#b9b2a2', .6);
+    cabelo3d(M, h, { c1: T('#131316', .55), c2: T('#2a2b33', .45), n: 340, topo: .10, lado: .06, larg: .0145, esp: .55, dir: [-.2, .4, -.5], frente: .1, var: .7, queda: .35, sd: 21 });
+    for (const s of [-1, 1]) { h.add(mecha(v3(s * .056, 1.790, fr(s * .056, 1.785) - .012), v3(s * .55, 1, .2), .20, .030, 0, v3(-s * .9, .1, -.5), 9), os); h.add(toro(.22, 12, 6), o2, { p: [s * .058, 1.797, fr(s * .056, 1.785) - .008], s: .021, r: [Math.PI / 2, s * .4, 0] }); h.add(mecha(v3(s * .050, 1.622, fr(s * .05, 1.622) - .004), v3(s * .15, -1, .35), .075, .013, 0, v3(0, 0, -.5), 6), os); h.add(esfera(10), T('#9fe9ff', .2, 0, 3), { p: [s * .041, 1.7135, fr(s * .041, 1.7135) + .0015], s: [.0062, .0066, .003] }); }
+    prende(h, 'Head');
+  }, caras: GARRAVELOZ.caras
+};
+MODELO.shadow = () => { if (!M3D.shadow) return MODELO.shadowAntigo(); const r = corpo3d(M3D.shadow, SHADOW, 'rosto'); r.prop3d('garra', 'hand_r', m => { for (let i = 0; i < 5; i++) m.add(mecha(v3(-.72, 1.46, .02 - i * .026), v3(-1, .05, (2 - i) * .28), .36, .032, .3, v3(0, 0, (2 - i) * -.25)), T('#0a0a10', .5, 0, .1)); }, false); return r; };

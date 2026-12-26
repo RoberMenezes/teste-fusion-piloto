@@ -72,7 +72,7 @@ normal=normalize(normal+(vec3(nB,ns(vOp*170.+9.),nA)-.5)*.2*vMt.x);
 {float pn=smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
 #endif`)
       .replace('#include <emissivemap_fragment>', `#ifdef USE_MAP
-totalEmissiveRadiance+=diffuseColor.rgb*vMt.z+uFlash.rgb*uFlash.a;
+totalEmissiveRadiance+=diffuseColor.rgb*vMt.z*smoothstep(.55,.9,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))+uFlash.rgb*uFlash.a;
 #else
 totalEmissiveRadiance+=vColor*vMt.z+uFlash.rgb*uFlash.a;
 #endif`);
