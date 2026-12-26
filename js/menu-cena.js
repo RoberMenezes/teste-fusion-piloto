@@ -74,10 +74,11 @@ function montaCidade() {
   luzes(['#ffe8d2', 1.9, [6, 9, 9]], ['#93a0d8', '#3a2620', .5], 9); sol.target.position.set(CX_G, 0, -1); sol.position.add(sol.target.position); s.add(sol.target);
   for (const [x, y, z, co, f] of [[-3.4, 5.4, -7, '#a878ff', 6], [8, 5, -6.4, '#ff8a3a', 8]]) { const r = new THREE.SpotLight(C(co), f, 20, .8, .6); r.position.set(x, y, z); r.target.position.set(CX_G, 1.4, 0); s.add(r, r.target); }
   const L = GRUPO_MENU.map(a => [...a]); if (revLivre()) L.push(['reverso', 1.85, -5.3, 2.72, -.2, 'cruza']); if (clkLivre()) L.push(['clock', -1.05, -5.3, 2.72, .12]); if (lbLivre()) L.push(['lightblade', 3.2, -5.2, 2.72, -.3]); const d = DET;
-  const us = L.map(([id, x, z, y, yaw, pose, a], i) => { DET = i < 5 ? .6 : .42; const u = { pos: v3(CX_G + x, y, z), vel: v3(), yaw, st: {}, rig: MODELO[id](...(a || [])), apoiado: true, poseArma: pose || null }; u.rig.g.position.copy(u.pos); u.rig.g.rotation.y = yaw; s.add(u.rig.g); for (let q = 0; q < 12 + i; q++) anima(u, .06); return u; }); DET = .5;
-  { const u = { pos: v3(CX_G + .4, 2.72, -5.6), vel: v3(), yaw: -.05, st: {}, rig: MODELO.void(true), apoiado: true }; u.rig.g.position.copy(u.pos); u.rig.g.rotation.y = u.yaw; s.add(u.rig.g); for (let q = 0; q < 30; q++) anima(u, .03); us.push(u); } DET = d;
+  const us = L.map(([id, x, z, y, yaw, pose, a], i) => { DET = i < 5 ? .6 : .42; const u = { pos: v3(CX_G + x, y, z), vel: v3(), yaw, st: {}, rig: tiraRig(id) || MODELO[id](...(a || [])), apoiado: true, poseArma: pose || null }; u.rig.g.position.copy(u.pos); u.rig.g.rotation.y = yaw; s.add(u.rig.g); for (let q = 0; q < 12 + i; q++) anima(u, .06); return u; }); DET = .5;
+  { const u = { pos: v3(CX_G + .4, 2.72, -5.6), vel: v3(), yaw: -.05, st: {}, rig: tiraRig('void') || MODELO.void(true), apoiado: true }; u.rig.g.position.copy(u.pos); u.rig.g.rotation.y = u.yaw; s.add(u.rig.g); for (let q = 0; q < 30; q++) anima(u, .03); us.push(u); } DET = d;
   return { s, c, us, sol, hemi, luz: J.luzCam, n: L.length };
 }
+const tiraRig = id => { const r = RIGM[id]; delete RIGM[id]; return r; };
 function abreCidade() { // a cena é guardada: voltar ao menu não monta a cidade de novo
   limpaCena(); const q = GRUPO_MENU.length + (revLivre() ? 1 : 0) + (clkLivre() ? 1 : 0) + (lbLivre() ? 1 : 0); if (MENU3D && MENU3D.n !== q) MENU3D = null;
   if (!MENU3D) MENU3D = montaCidade(); const m = MENU3D; cena = m.s; G.cenaR = cena; G.cena = m.c; sol = m.sol; hemi = m.hemi; J.luzCam = m.luz; G.us = []; palco = { us: [] }; m.fx = [...cena.children]; FX.itens = []; FX.iniciar(cena); for (const l of [...FX.luzes.map(q => q.l), m.luz]) l.visible = false; // apagadas ainda pesariam em cada ponto da tela
