@@ -37,7 +37,7 @@ Os sons de Kenney, Cosmo Myzrail Gorynych e lentikula vieram reunidos no pacote 
 
 ## Sons do jogo (arquivos `sons/r-*.wav`)
 
-Cada som mistura várias gravações, cortadas e ajustadas para este jogo. Todas as fontes são CC0 1.0. Continuam gerados pelo código: fogo, raio, cura, golpe supremo, ave, guitarra, avisos, arena e música.
+Cada som mistura várias gravações, cortadas e ajustadas para este jogo. Todas as fontes são CC0 1.0. Continuam gerados pelo código: guitarra, avisos, arena e música.
 
 | O que veio de cada um | Pacote | Autor | Link | Licença |
 |---|---|---|---|---|
@@ -47,6 +47,11 @@ Cada som mistura várias gravações, cortadas e ajustadas para este jogo. Todas
 | Espadas | 20 Sword Sound Effects (Attacks and Clashes) | StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 1.0 |
 | Tiros e base das explosões | The Free Firearm Sound Library | ver a página | https://opengameart.org/content/the-free-firearm-sound-library | CC0 1.0 |
 | Tochas | Fire Crackling; Fireplace Sound loop | ver as páginas | https://opengameart.org/content/fire-crackling, https://opengameart.org/content/fireplace-sound-loop | CC0 1.0 |
+| Raio | Electricity Sound Effects | BMacZero | https://opengameart.org/content/electricity-sound-effects-0 | CC0 1.0 |
+| Fogo | Fireball | Julien Matthey (enviado por diligentcircle) | https://opengameart.org/content/fireball-1 | CC0 1.0 |
+| Cura | Magic Words + Healing Sound Effect | Spring Spring | https://opengameart.org/content/magic-words-healing-sound-effect | CC0 1.0 |
+| Golpe supremo | Chunky Explosion | Joth | https://opengameart.org/content/chunky-explosion | CC0 1.0 |
+| Ave | Crow caw | zeroisnotnull | https://opengameart.org/content/crow-caw | CC0 1.0 |
 | Vento | Wind | IgnasD | https://opengameart.org/content/wind | CC0 1.0 |
 | Trovão com chuva | Rain, long thunder | WuxiaScrub | https://opengameart.org/content/rain-long-thunder | CC0 1.0 |
 | Camadas de golpe, pedra e choque | 150 Combat Sound Effects | untamedpixels (reúne Kenney, Cosmo Myzrail Gorynych e lentikula) | https://opengameart.org/content/150-combat-sound-effects | CC0 1.0 |

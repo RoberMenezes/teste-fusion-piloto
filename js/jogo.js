@@ -268,7 +268,7 @@ function numeros(dt) {
 // ----- laço -----
 let ult = 0, folga = 0, subidas = 0, subiu = 0; const TQ = []; const chQ = () => 'tfpiloto_nitidez' + QL, guardaQ = () => { try { localStorage.setItem(chQ(), J.q.toFixed(2)); } catch (e) { } }, leQ = () => { try { const n = +localStorage.getItem(chQ()); if (n >= QC.qmin && n <= 1) { J.q = n; if (n < .85) J.sm = 1; } } catch (e) { } }; leQ();
 function quadro(ts) {
-  requestAnimationFrame(quadro); contaFps(ts); if (J.travado) return; let dt = Math.min(J.modo === 'luta' ? .14 : .05, (ts - ult) / 1000 || .016); const bruto = ts - J.tsA; J.tsA = ts; ult = ts; if (J.modo === 'carga' || document.hidden) return; Falas.at && J.modo !== 'cine' && J.modo !== 'pausa' && J.modo !== 'relogio' ? Falas.passo(dt) : J.modo === 'luta' && Falas.passo(dt); render(dt);
+  requestAnimationFrame(quadro); contaFps(ts); Som.vigia(); if (J.travado) return; let dt = Math.min(J.modo === 'luta' ? .14 : .05, (ts - ult) / 1000 || .016); const bruto = ts - J.tsA; J.tsA = ts; ult = ts; if (J.modo === 'carga' || document.hidden) return; Falas.at && J.modo !== 'cine' && J.modo !== 'pausa' && J.modo !== 'relogio' ? Falas.passo(dt) : J.modo === 'luta' && Falas.passo(dt); render(dt);
   if (J.modo === 'menu' && bruto < 250) { J.mT = (J.mT || 0) + bruto; if (J.mN = (J.mN || 0) + 1, J.mN >= 30) { if (J.mT / J.mN > 34 && (J.qM || 1) > .75) { J.qM = (J.qM || 1) - .15; tamanho(); } J.mT = J.mN = 0; } }
   if (J.modo === 'luta' && bruto < 400) { // nitidez automática pelo quadro típico: um engasgo isolado não conta
     TQ.push(bruto); if (TQ.length >= 40) { const m = TQ.sort((x, y) => x - y)[20] / 1000; TQ.length = 0; if (m > .027) J.sm = 1;

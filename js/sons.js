@@ -65,7 +65,7 @@ const GRAVADOS = {
   f_onda: { arq: 'fern-onda-', n: 2, v: .5, base: ['expl'] }, f_expl: { arq: 'fern-explosao-', n: 3, v: .8, base: ['expl'] }, f_ult: { arq: 'fern-ultimate-golpe', n: 1, v: 1, base: ['trovao', 'expl'] }, f_passo: { arq: 'fern-passo-', n: 6, v: .16, base: ['passo'] }
 };
 // Sons montados com gravações reais (sons/r-*.wav): versões e ajuste de volume. Enquanto o arquivo não chega, ou se faltar, toca o som gerado.
-const REAIS = { soco: [5, .79], corte: [5, 1.24], dano: [3, 1.18], tiro: [4, 2.4], sniper: [2, 2.08], relo: [1, 1.55], gelo: [5, .74], trovao: [3, 1.39], pedra: [3, .41], escudo: [3, .71], clique: [2, .91], pesado: [4, .91], passo: [6, 1.09], pouso: [3, .83], expl: [4, 1.17], magia: [2, .73], tele: [2, 1.01], ruge: [2, 1.42],
+const REAIS = { soco: [5, .79], corte: [5, 1.24], dano: [3, 1.18], tiro: [4, 2.4], sniper: [2, 2.08], relo: [1, 1.55], gelo: [5, .74], trovao: [3, 1.39], pedra: [3, .41], escudo: [3, .71], clique: [2, .91], pesado: [4, .91], passo: [6, 1.09], pouso: [3, .83], expl: [4, 1.17], magia: [2, .73], tele: [2, 1.01], ruge: [2, 1.42], fogo: [3, 0.69], raio: [4, 1.97], cura: [2, 0.92], ultimate: [2, 1.75], ave: [2, 1.58],
   garras: [4, 1.02, 'corte'], espada: [4, 1.08, 'corte'], agua: [4, 1.12, 'magia'], vento: [2, .65, 'magia'], laser: [2, .95, 'raio'], passo_agua: [3, .74, 'passo'] };
 const FUNDOS = { abismo: .27, cidade: .66, gelo: .42, masmorra: .44, metro: .47, porto: .67, predio: .42 };
 const NIVEL_BASE = Object.assign({}, NIVEL_SOM);
@@ -92,10 +92,21 @@ Object.assign(Som, {
     if (this.ambT === t) return; this.ambT = t; const c = this.ctx; if (this.ambS) { const { s, g } = this.ambS; g.gain.setTargetAtTime(0, c.currentTime, .5); setTimeout(() => { try { s.stop(); } catch (e) { } g.disconnect(); }, 2600); this.ambS = null; } if (!t || !c) { if (!c) this.ambT = null; return; }
     this.prepara(); const k = 'A_' + t; if (!this.bufs[k] && FUNDOS[t] && !this['x_' + t]) { this.leArq('sons/r-amb-' + t + '.wav').then(b => { this.bufs[k] = b; }).catch(() => { this['x_' + t] = 1; }).then(() => { if (this.ambT === t) { this.ambT = null; this.ambiente(t); } }); return; }
     const real = FUNDOS[t] && !this['x_' + t] ? FUNDOS[t] : 1; if (!this.bufs[k]) { const a = Onda.A[t](); let m = 0; for (const x of a) if (Math.abs(x) > m) m = Math.abs(x); const b = c.createBuffer(1, a.length, SR), D = b.getChannelData(0); for (let i = 0; i < a.length; i++) D[i] = a[i] * .8 / m; this.bufs[k] = b; }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.bufs[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(({ gelo: .24, arena: .2, porto: .2, metro: .2, masmorra: .2 }[t] || .16) * real, c.currentTime, 1.2); s.connect(g); g.connect(this.out); s.start(0, Math.random() * 6); this.ambS = { s, g }; this.env.gain.value = { gelo: .3, metro: .34, masmorra: .32, predio: .26, arena: .2 }[t] || .12;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.bufs[k]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(({ gelo: .24, arena: .2, porto: .2, metro: .2, masmorra: .2 }[t] || .16) * real, c.currentTime, 1.2); s.connect(g); g.connect(this.fd); s.start(0, Math.random() * 6); this.ambS = { s, g }; this.env.gain.value = { gelo: .3, metro: .34, masmorra: .32, predio: .26, arena: .2 }[t] || .12;
   }
 });
 { const lig = Som.ligar; Som.ligar = function () { const novo = !this.ctx; lig.call(this); if (novo && this.ctx) { this.prepara(); if (this.quer) this.lugar(this.quer); } }; const mus = Som.musica; Som.musica = function (t) { mus.call(this, t); this.quer = t; this.lugar(t); }; }
+// Som de fundo (música e ambiente): na pausa e com a janela escondida ele sempre para. Nas telas paradas e na luta, vale a escolha do jogador.
+const FD_NOMES = ['ligado', 'só na luta', 'desligado']; Som.fundo = 0; Som.fdOn = true; try { Som.fundo = clamp(+localStorage.getItem('tfpiloto_fundo') | 0, 0, 2); } catch (e) { }
+Som.vigia = function () {
+  const m = J.modo, jogo = m === 'luta' || m === 'cine' || m === 'relogio', on = !document.hidden && m !== 'pausa' && (this.fundo === 0 || this.fundo === 1 && jogo);
+  if (on !== this.fdOn) { this.fdOn = on; if (this.fd) { const g = this.fd.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? 1 : 0, t, on ? .25 : .06); } }
+  if (jogo !== this.fdJ) { this.fdJ = jogo; $('#bFundo').hidden = jogo; }
+};
+const txtFundo = () => { $('#bFundo').textContent = $('#bFundo2').textContent = 'Som de fundo: ' + FD_NOMES[Som.fundo]; };
+let fdIni = null; for (const b of [$('#bFundo'), $('#bFundo2')]) b.addEventListener('pointerdown', () => { fdIni = b; }); // o dedo que apertou Pausa solta em cima deste botão: só vale o toque que começou aqui
+$('#bFundo').onclick = $('#bFundo2').onclick = e => { if (e.detail && fdIni !== e.currentTarget) return; fdIni = null; Som.fundo = (Som.fundo + 1) % 3; try { localStorage.setItem('tfpiloto_fundo', Som.fundo); } catch (e) { } txtFundo(); Som.ligar(); Som.vigia(); Som.toca('clique'); };
+txtFundo(); document.addEventListener('visibilitychange', () => { if (typeof J !== 'undefined') Som.vigia(); });
 Som.lugar = function (t) { if (t && this.ctx) this.ambiente(t === 'menu' || t === 'festa' ? 'cidade' : lugarAtual()); };
 function lugarAtual() { const d = G.dlc; if (d && d.n === 2) return 'gelo'; if (d) return d.f === 2 ? 'masmorra' : d.f === 3 ? 'arena' : 'abismo'; if (J.dlc) return 'abismo'; return ['metro', 'cidade', 'porto', 'predio', 'cidade'][G.fase] || 'cidade'; }
 function passosSom(u) { // o pé bate no chão: som e um pouco de poeira na corrida
