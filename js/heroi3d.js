@@ -34,10 +34,15 @@ const HEROIS3D = { fern: {}, glilda: { cabelo: 1 }, shurick: { rosto: 1 }, garra
 const GLB3D = {}, baixa3d = u => GLB3D[u] || (GLB3D[u] = fetch('modelos3d/' + u + '.glb').then(r => { if (!r.ok) throw Error('sem modelo'); return r.arrayBuffer(); }).then(leGlb).catch(e => { delete GLB3D[u]; throw e; }));
 // as animações gravadas ficam no arquivo do Fern e servem para todos
 async function carrega3d(id, n) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
-  const P = 'modelos3d/' + id, alta = n > 0, k = id + (alta ? '-alta' : '-leve'); if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d(k), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), leImagem(P + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, HEROIS3D[id].cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, HEROIS3D[id].rosto ? leImagem(P + '-rosto.jpg', 1) : null, HEROIS3D[id].mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
+  const H3 = HEROIS3D[id], P = 'modelos3d/' + id, B = 'modelos3d/' + (H3.corpo || id), alta = n > 0, sf = alta ? '-alta' : '-leve', k = id + sf; if (H3.soCorpo) return; // corpo que só empresta a forma
+  if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d((H3.corpo || id) + sf), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), H3.semOlho ? null : leImagem((H3.olho ? 'modelos3d/reverso' : B) + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, H3.cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, H3.rosto ? leImagem(B + '-rosto.jpg', 1) : null, H3.mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
   M3D[id] = M3D[k];
 }
-const carregaHerois3d = (n = QL) => Promise.all(Object.keys(HEROIS3D).map(id => carrega3d(id, n).catch(() => { }))); // se faltar arquivo, fica o modelo antigo
+const lista3d = tarde => Object.keys(HEROIS3D).filter(id => !HEROIS3D[id].tarde === !tarde), carregaLista3d = (L, n) => Promise.all(L.map(id => carrega3d(id, n).catch(() => { }))); // se faltar arquivo, fica o modelo antigo
+const carregaHerois3d = (n = QL) => carregaLista3d(lista3d(0), n);
+// vilões, chefes e formas do Reverso: baixados com o menu já aberto, para a abertura não demorar
+const TARDE3D = { n: -1, p: Promise.resolve() }, carregaTarde3d = (n = QL) => TARDE3D.n === n ? TARDE3D.p : (TARDE3D.n = n, TARDE3D.p = carregaLista3d(lista3d(1), n));
+const aliviaTex3d = () => { for (const k in M3D) for (const t in M3D[k].tex) if (M3D[k].tex[t]) M3D[k].tex[t].dispose(); }; // tira da placa de vídeo as texturas de quem não está em cena; voltam sozinhas quando precisar
 const Q4 = THREE.Quaternion, EY = v3(0, 1, 0), EX = v3(1, 0, 0);
 function preparaCorpo(g, tex, mv) {
   const d = g.d, x = d.extras, nos = d.nodes, sk = d.skins[0], N = sk.joints.length, nomes = nos.slice(0, N).map(n => n.name), id = {}; nomes.forEach((n, i) => { id[n] = i; });
