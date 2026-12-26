@@ -1,8 +1,8 @@
 # Créditos do Teste Fusion: Piloto
 
-Conferido em 25/12/2026. Jogo gratuito, feito para jogar com amigos.
+Conferido em 26/12/2026. Jogo gratuito, feito para jogar com amigos.
 
-História, personagens e ideia do jogo: do autor da HQ Teste Fusion. O resto do visual e dos sons (outros heróis, vilões, cenários e efeitos) é gerado pelo próprio código do jogo, sem arquivos de terceiros.
+História, personagens e ideia do jogo: do autor da HQ Teste Fusion. Os cenários, os efeitos visuais, a música e parte dos sons são gerados pelo próprio código do jogo.
 
 ## Modelos e movimentos
 
@@ -13,6 +13,7 @@ História, personagens e ideia do jogo: do autor da HQ Teste Fusion. O resto do 
 | Corpo, olhos, sobrancelhas e cabelo da Glilda (a roupa foi criada para este jogo a partir do corpo) | `modelos3d/glilda-alta.glb`, `glilda-leve.glb`, `glilda-cor.jpg`, `glilda-cor-leve.jpg`, `glilda-relevo.jpg`, `glilda-cabelo.jpg`, `glilda-olho.png` | Quaternius (base) | https://quaternius.itch.io/universal-base-characters | CC0 1.0 (base) |
 | Corpo, rosto, olhos e base do cabelo da Shurick (o traje e o capacete foram criados para este jogo a partir do corpo) | arquivos `modelos3d/shurick-*` | Quaternius (base) | https://quaternius.itch.io/universal-base-characters | CC0 1.0 (base) |
 | Corpo, rosto, olhos e base do cabelo do Garraveloz, do Shadow Blade, do Fraslayer, do Max, do Peter, do Slicer e da Mira (trajes, armas, máscara e cabelos foram criados para este jogo) | arquivos `garraveloz-*`, `shadow-*`, `fraslayer-*`, `max-*`, `peter-*`, `slicer-*` e `mira-*` em `modelos3d/` | Quaternius (base) | https://quaternius.itch.io/universal-base-characters | CC0 1.0 (base) |
+| Corpo, rosto e olhos dos outros personagens em 3D: Mega Fire e formas, Mega Fire Reverso, Light Blade, Lang Chang, Felix, Viraka, Cientista, Hyneon, Lix, Clock Clock, Arauto, Espectro, Fera, Gelc, Imperador, Neal, Void e Zuckie (roupas, armas e máscaras foram criadas para este jogo) | os arquivos com o nome de cada um em `modelos3d/` | Quaternius (base) | https://quaternius.itch.io/universal-base-characters | CC0 1.0 (base) |
 | Parado, andar, correr, socos e queda no chão | dentro de `fern-alta.glb` e `fern-leve.glb`; os outros heróis em 3D usam os mesmos | Quaternius | https://quaternius.itch.io/universal-animation-library e https://quaternius.itch.io/universal-animation-library-2 | CC0 1.0 |
 | Voadora, queda atômica, ultimate, carga do soco, chute rodado, chute giratório, garras, salto, magia com as duas mãos, mira do rifle e golpe pesado | dentro de `fern-alta.glb` e `fern-leve.glb`; os outros heróis em 3D usam os mesmos | Mixamo (Adobe) | https://www.mixamo.com | Uso gratuito em jogos; não é CC0. Regras: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html |
 
@@ -33,6 +34,22 @@ Todos foram cortados, misturados e convertidos para este jogo.
 | `fern-ultimate-golpe` | Basic Spell Impacts | lentikula | https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx | CC0 1.0 |
 
 Os sons de Kenney, Cosmo Myzrail Gorynych e lentikula vieram reunidos no pacote "150 Combat Sound Effects", de untamedpixels: https://opengameart.org/content/150-combat-sound-effects
+
+## Sons do jogo (arquivos `sons/r-*.wav`)
+
+Cada som mistura várias gravações, cortadas e ajustadas para este jogo. Todas as fontes são CC0 1.0. Continuam gerados pelo código: fogo, raio, cura, golpe supremo, ave, guitarra, avisos, arena e música.
+
+| O que veio de cada um | Pacote | Autor | Link | Licença |
+|---|---|---|---|---|
+| Golpes, passos na areia e sopros de ar | 37 hits/punches; Swishes Sound Pack; Fantozzi's Footsteps | Independent.nu; artisticdude; Fantozzi | https://opengameart.org/content/37-hitspunches, https://opengameart.org/content/swishes-sound-pack, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | CC0 1.0 |
+| Portas, vidro, sinos, pedras, metal, trovão, água, feras, máquinas, trânsito e canhões | 100 CC0 SFX; 100 CC0 SFX #2; 80 CC0 RPG SFX; 25 CC0 bang / firework SFX; 75 CC0 breaking / falling / hit SFX; 80 CC0 creature SFX; 40 CC0 water / splash / slime SFX; 50 CC0 Sci-Fi SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx, https://opengameart.org/content/100-cc0-sfx-2, https://opengameart.org/content/80-cc0-rpg-sfx, https://opengameart.org/content/25-cc0-bang-firework-sfx, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx, https://opengameart.org/content/80-cc0-creature-sfx, https://opengameart.org/content/40-cc0-water-splash-slime-sfx, https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 1.0 |
+| Panos, facas e metal | 50 RPG sound effects | Kenney | https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 |
+| Espadas | 20 Sword Sound Effects (Attacks and Clashes) | StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 1.0 |
+| Tiros e base das explosões | The Free Firearm Sound Library | ver a página | https://opengameart.org/content/the-free-firearm-sound-library | CC0 1.0 |
+| Tochas | Fire Crackling; Fireplace Sound loop | ver as páginas | https://opengameart.org/content/fire-crackling, https://opengameart.org/content/fireplace-sound-loop | CC0 1.0 |
+| Vento | Wind | IgnasD | https://opengameart.org/content/wind | CC0 1.0 |
+| Trovão com chuva | Rain, long thunder | WuxiaScrub | https://opengameart.org/content/rain-long-thunder | CC0 1.0 |
+| Camadas de golpe, pedra e choque | 150 Combat Sound Effects | untamedpixels (reúne Kenney, Cosmo Myzrail Gorynych e lentikula) | https://opengameart.org/content/150-combat-sound-effects | CC0 1.0 |
 
 ## Programa e letras
 
