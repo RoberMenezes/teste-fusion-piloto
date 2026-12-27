@@ -8,12 +8,24 @@ vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5
 float racha(vec2 p){p+=vec2(n2(p*2.3),n2(p*2.3+9.))*.5;vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);float d=length(g+h22(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`;
 const GLSL_IMAGEM = 'uniform sampler2D tR;' + GLSL_CONTA.replace(/float n2\(vec2 x\)\{.*\}/, 'float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture2D(tR,(i+f+.5)/256.).r;}').replace(/vec2 h22\(vec2 p\)\{.*\}/, 'vec2 h22(vec2 p){return texture2D(tR,(p+.5)/256.).ba;}'); // o mesmo desenho, consultado na imagem pronta
 const ruido = fino => fino && QL > 1 ? 'uniform sampler2D tR;' + GLSL_CONTA : QL ? GLSL_IMAGEM : GLSL_IMAGEM.replace('i<4', 'i<2').replace('return s;', 'return s*1.25;');
+// relevo do concreto (Porto, só na Alta): grãos, furos e ondulação, sem emenda. Feito uma vez. rg = inclinação, b = altura
+let TEX_REL = null;
+function texRelevo() {
+  if (TEX_REL) return TEX_REL; const N = 512, h = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
+  const pts = (n, q) => { const r = () => (q = q * 16807 % 2147483647) / 2147483647, L = []; for (let i = 0; i < n * n; i++) L.push([r(), r(), r()]); return L; };
+  const onda = (n, s, k) => { const L = pts(n, s), p = (a, b) => L[b % n * n + a % n][2]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let u = x / N * n, v = y / N * n; const i = u | 0, j = v | 0; u -= i; v -= j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); h[y * N + x] += k * (lerp(lerp(p(i, j), p(i + 1, j), u), lerp(p(i, j + 1), p(i + 1, j + 1), u), v) - .5); } };
+  const grao = (n, s, k, raio) => { const L = pts(n, s); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * n, v = y / N * n, i = u | 0, j = v | 0; let m = 9; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const c = L[(j + b + n) % n * n + (i + a + n) % n]; m = Math.min(m, Math.hypot(i + a + c[0] - u, j + b + c[1] - v) / (.5 + c[2])); } h[y * N + x] += k * Math.max(0, 1 - m / raio); } };
+  onda(5, 11, .9); onda(13, 23, .5); onda(37, 5, .3); onda(110, 7, .14); grao(46, 91, .42, .8); grao(9, 37, -.6, .2);
+  let mi = 1e9, ma = -1e9; for (const v of h) { mi = Math.min(mi, v); ma = Math.max(ma, v); } const H2 = (x, y) => h[(y + N) % N * N + (x + N) % N];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (y * N + x) * 4; d[o] = 127.5 + 127.5 * clamp((H2(x - 1, y) - H2(x + 1, y)) * 1.5, -1, 1); d[o + 1] = 127.5 + 127.5 * clamp((H2(x, y - 1) - H2(x, y + 1)) * 1.5, -1, 1); d[o + 2] = 255 * (H2(x, y) - mi) / (ma - mi); d[o + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return TEX_REL = t;
+}
 function matCena(piso = 0, forca = .5) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 }; const ql = QL; m.defines.QL = ql; m.customProgramCacheKey = () => 'cena' + piso + 'q' + ql;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 }; const ql = QL, rel = ql > 1 && piso === 3; m.defines.QL = ql; if (rel) m.defines.RELEVO = 1; m.customProgramCacheKey = () => 'cena' + piso + 'q' + ql;
   m.onBeforeCompile = s => {
-    s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t; s.uniforms.uF = { value: forca }; s.defines = Object.assign(s.defines || {}, { PISO: piso });
+    s.uniforms.tR = TEX_R; s.uniforms.uT = m.userData.t; s.uniforms.uF = { value: forca }; if (rel) s.uniforms.tNo = { value: texRelevo() }; s.defines = Object.assign(s.defines || {}, { PISO: piso });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');
-    s.fragmentShader = '#define PISO ' + piso + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;uniform float uF;' + ruido())
+    s.fragmentShader = '#define PISO ' + piso + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;uniform float uF;\n#ifdef RELEVO\nuniform sampler2D tNo;\n#endif\n' + ruido())
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 aw=abs(vWn);vec2 uvw=aw.y>.6?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);bool chao=PISO<9&&vWn.y>.7&&vWp.y<.12;
 float g1=fbm(uvw*.55),g2=n2(uvw*9.),junta=0.,poca=0.,rr=1.;
@@ -47,10 +59,13 @@ float mk=smoothstep(.62-.2*uF,.75,fbm(vWp.xz*.13+11.)),rk=0.;
 #if QL>0
 rk=chao?1.-smoothstep(.0,.05,racha(vWp.xz*.33)):0.;
 #endif
-float brilhoR=rk*mk*uF*2.;diffuseColor.rgb*=1.-.8*rk*mk;`)
+float brilhoR=rk*mk*uF*2.;diffuseColor.rgb*=1.-.8*rk*mk;
+#ifdef RELEVO
+vec3 rl=vec3(.5);if(chao){rl=texture2D(tNo,vWp.xz*.42).rgb*.62+texture2D(tNo,vWp.zx*.137+.31).rgb*.38;diffuseColor.rgb*=mix(1.,.62+.76*rl.b,.6*(1.-poca));}
+#endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(mix(vMt.x+(g2-.5)*.2,.07,poca),.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if QL>0\nnormal=normalize(normal+(vec3(n2(uvw*14.),n2(uvw*14.+5.),n2(uvw*14.+9.))-.5)*.28*vMt.x*(1.-poca));\n#endif')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef RELEVO\nif(chao){vec2 jq=fract(uvw/4.)-.5,g=(rl.rg*2.-1.)*1.5*(1.-poca)+sign(jq)*smoothstep(.478,.49,abs(jq))*.7;normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);}else\n#endif\n#if QL>0\nnormal=normalize(normal+(vec3(n2(uvw*14.),n2(uvw*14.+5.),n2(uvw*14.+9.))-.5)*.28*vMt.x*(1.-poca));\n#else\n{}\n#endif')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vMt.z+vec3(.42,.06,1.)*brilhoR*(1.3+.5*sin(uT*1.7+vWp.x*.4+vWp.z*.3));');
   }; return m;
 }
@@ -114,6 +129,13 @@ class Cena {
       for (let a = -c / 2 + 6; a < c / 2; a += 17) { cx(a, -2, 0, .16, 5.4, .16, fe); const [x, z] = P(a, -2); this.S.add(esfera(8), lz, { p: [x, 5.6, z], s: [.42, .26, .42] }); } }
   }
   agua(y, w, d, cor, x = 0, z = 0) { const m = matAgua(cor), a = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); a.position.set(x, y, z); a.receiveShadow = true; this.g.add(a); this.anim.push((dt, t) => m.userData.t.value = t); return a; }
+  feixesSol(dir, L, cor, forca) { // faixas de luz do sol, só na Alta. L: [x, z, largura, força]
+    if (QL < 2) return; const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.setAttribute('a', new THREE.InstancedBufferAttribute(new Float32Array(L.flat()), 4)); g.instanceCount = L.length;
+    const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { S: { value: v3(...dir).normalize() }, c: { value: C(cor).clone().multiplyScalar(forca) } },
+      vertexShader: 'attribute vec4 a;uniform vec3 S;varying vec2 u;varying float k;void main(){u=uv;vec3 p=vec3(a.x,0.,a.y)+S*uv.y*26.;p+=normalize(cross(S,cameraPosition-p))*position.x*a.z*(1.-.35*uv.y);k=a.w*smoothstep(1.5,7.,distance(cameraPosition,p));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader: 'uniform vec3 c;varying vec2 u;varying float k;void main(){float x=1.-abs(u.x*2.-1.);x=x*x*(3.-2.*x);gl_FragColor=vec4(c*k*x*(.85+.15*sin(u.x*11.+k*40.))*smoothstep(0.,.03,u.y)*(1.-smoothstep(.45,1.,u.y)),1.);}' }));
+    o.frustumCulled = false; o.renderOrder = 5; this.g.add(o);
+  }
   flutua(m, x, y, z, a = .4, v = .5, giro = .1) { const o = m.malha(this.mat); o.position.set(x, y, z); this.g.add(o); const f = rnd(6); this.anim.push((dt, t) => { o.position.y = y + Math.sin(t * v + f) * a; o.rotation.y += dt * giro; o.rotation.x = Math.sin(t * v * .7 + f) * .12; }); return o; }
   fim(o) { if (this.verde.length) this.g.add(malhaVerde(this.verde)); if (this.capim.length) this.g.add(malhaVerde(this.capim, 1)); const s = this.S.malha(this.mat); s.castShadow = true; this.g.add(s); if (this.P.p.length) { const p = this.P.malha(this.mp); p.castShadow = !!o.sombraPredio; this.g.add(p); } Object.assign(this, o); this.mat.envMapIntensity = this.mp.envMapIntensity = o.env || 1; this.ceuM = ceu(...o.ceu); this.g.add(this.ceuM); return this; }
   passo(dt) { this.tempo += dt; const t = this.tempo; this.mat.userData.t.value = this.mp.userData.t.value = this.ceuM.material.uniforms.t.value = t; for (const f of this.anim) f(dt, t); }
@@ -192,6 +214,7 @@ const FASES = [
     for (const [x0, x1] of [[-62, -128], [-62, -22], [48, 112], [48, 30]]) for (let i = 0; i < 14; i++) { const t = i / 14, u = (i + 1) / 14, f = q => 39 - 27 * (1 - Math.pow(1 - q, 2)), a = v3(lerp(x0, x1, t), f(t), -109), b = v3(lerp(x0, x1, u), f(u), -109), d = b.clone().sub(a); c.S.add(caixa(), ca, { p: a.clone().lerp(b, .5).toArray(), s: [d.length() + .1, .5, .5], r: [0, 0, Math.atan2(d.y, d.x)] }); c.S.add(caixa(), ca, { p: [a.x, (a.y + 11) / 2, -109], s: [.16, a.y - 11, .16] }); }
     for (let i = 0; i < 26; i++) { const x = -190 + i * 15 + rnd(5); c.predio(x, -190 - rnd(40), rnd(11, 18), rnd(40, 125), 14, pick(['#4c4d58', '#565060', '#3c4050']), 0, i % 5 === 2 ? .09 : 0); } for (const s of [-1, 1]) for (let i = 0; i < 9; i++) c.predio(s * 120 + rnd(-10, 10), -100 + i * 24, 16, rnd(18, 50), 16, '#544c49'); for (let i = 0; i < 24; i++) c.predio(-215 + i * 18.5, -245 - (i % 3) * 9, 18, rnd(70, 150), 15, pick(['#4c4d58', '#565060', '#3c4050'])); c.linha(110, 14, -.9, .9, 26);
     c.luz(-10, 6, -4, '#ff9b52', 1.3, 20); c.luz(6, 5, -16, '#a45cff', 1.6, 24); c.poste(17, -10, 0, true); c.poste(-17, 12, 0, true);
+    c.feixesSol([13, 15, -14], [[-4, -3, 3.4, .8], [3, -7, 4.2, 1], [-9.5, 2, 3, .8], [7.5, -12, 4, .9], [-1, -15, 5, .9], [-13, -14, 4, .8]], '#ffb070', .13);
     return c.fim({ nome: 'Porto do Brooklyn', ceu: ['#2b2f5c', '#d0765e', .8, 0, [.4, .14, -1]], nevoa: ['#5e4c64', 40, 300], sol: ['#ffb07a', 3, [13, 15, -14]], amb: ['#8f94d0', '#43352f', .75], poeira: '#c9a58c', env: .95 });
   },
   // 4 — HARRY'S COMPANY
