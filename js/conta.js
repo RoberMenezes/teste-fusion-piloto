@@ -79,6 +79,23 @@ const Conta = {
     const r = await this.pede(':commit', { writes: [{ update: { name: BANCO.nome + '/nicks/' + nid, fields: { em: { integerValue: String(em) } } }, currentDocument: { exists: false } }, { update: { name: BANCO.nome + '/campanhas/' + id, fields: this.campos(nick, dados, em) }, currentDocument: { exists: false } }] });
     if (r.s === 409) return 'pin'; if (r.s !== 200) throw Error('banco ' + r.s); this.troca({ id, nick, v: r.d.writeResults[1].updateTime || r.d.commitTime, env: dados, em, levou }, dados); return 'ok';
   },
+  // ----- trazer a campanha do jogo original (mesmo site, mesmo navegador). Só lê: nunca grava nem apaga nada do original -----
+  original() { const o = {}; try { for (const k of this.CH) { const v = localStorage.getItem(k.replace('tfpiloto', 'testefusion')); if (v !== null) o[k] = v; } } catch (e) { } return Object.keys(o).length ? JSON.stringify(o) : ''; },
+  vistos() { return this.le('tfpiloto_trouxe') || {}; },
+  marca(k) { const v = this.vistos(); v[this.eu ? this.eu.id : ''] = { t: this.original(), k }; this.poe('tfpiloto_trouxe', v); },
+  oferece() { // o botão some depois de trazer e volta se a campanha antiga avançar
+    const o = this.original(), v = this.vistos()[this.eu ? this.eu.id : ''], ha = !!o && !(v && v.k === 'trouxe' && v.t === o); $('#bTraz').hidden = !ha; if (ha && !v && $('#conta').hidden) this.pergunta();
+  },
+  pergunta() {
+    const o = JSON.parse(this.original() || '{}'), s = this.ob(o.tfpiloto1), n = this.ob(o.tfpiloto_niveis), eq = (s.e || []).map(i => H[i] ? H[i].nome : i).join(', '), L = Object.keys(n).filter(i => H[i] && n[i].xp >= XP_NV).sort((a, b) => n[b].xp - n[a].xp), p = salvo(), t = [];
+    t.push(s.e ? `Campanha na fase ${s.f + 1}, com ${eq}.` : 'Nenhuma campanha da história em andamento.'); if (L.length) t.push(`Níveis: ${L.slice(0, 3).map(i => `${H[i].nome} ${Math.min(NV_MAX, 1 + Math.floor(n[i].xp / XP_NV))}`).join(', ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.`); if (o.tfpiloto_void || o.tfpiloto_dlc || o.tfpiloto_dlc2) t.push('As DLCs que você abriu vêm junto.');
+    $('#tP').textContent = t.join(' '); $('#tA').textContent = (s.e && p ? `Ela substitui a campanha do Piloto, que está na fase ${p.f + 1}. ` : '') + 'Em cada herói fica o maior nível. O jogo original não muda.'; $('#traz').hidden = false; $('#tSim').focus();
+  },
+  traz1() {
+    guardaClk(); if (G.est) G.est = null; const o = this.original(), aqui = this.foto(), a = JSON.parse(o), b = JSON.parse(aqui); this.poe('tfpiloto_antes', aqui); if (!a.tfpiloto1 && b.tfpiloto1) a.tfpiloto1 = b.tfpiloto1;
+    this.aplica(this.junta(JSON.stringify(a), aqui, true)); this.marca('trouxe'); if (this.eu) { this.eu.em = Date.now(); this.guardaEu(); this.salva(); }
+  },
+  ob(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } },
   abre(primeira) { const c = $('#conta'); this.novo = false; $('#cRep').hidden = true; $('#cT').textContent = 'Quem vai jogar?'; $('#cP').textContent = 'Com o mesmo nick e PIN, você continua a sua campanha em qualquer computador ou celular.'; $('#cE').textContent = ''; $('#cOk').textContent = 'Entrar'; $('#cSem').textContent = this.eu ? 'Jogar sem nick' : primeira ? 'Jogar sem nick' : 'Continuar sem nick'; $('#cX').hidden = !this.eu; $('#cPin').value = $('#cPin2').value = ''; $('#cNick').value = ''; c.hidden = false; $('#cNick').focus(); },
   fecha() { $('#conta').hidden = true; $('#bJog').focus(); }
 };
@@ -96,6 +113,7 @@ const Conta = {
     Som.toca('aviso'); erro(r === 'pin' ? 'Esse nick já existe e o PIN não confere. Se não é seu, escolha outro nick.' : 'Não consegui falar com o servidor. Tente de novo ou jogue sem nick.');
   };
   $('#cSem').onclick = async () => { Som.ligar(); if (Conta.eu) { trava(true); await Conta.salva(); trava(false); Conta.troca(null); } else Conta.poe('tfpiloto_conta', { sem: 1 }); Som.toca('ok'); Conta.fecha(); menu(); };
+  $('#bTraz').onclick = () => { Som.ligar(); Som.toca('clique'); Conta.pergunta(); }; $('#tNao').onclick = () => { const v = Conta.vistos()[Conta.eu ? Conta.eu.id : '']; if (!v) Conta.marca('depois'); $('#traz').hidden = true; $('#bNovo').focus(); }; $('#tSim').onclick = () => { Som.ligar(); Conta.traz1(); $('#traz').hidden = true; Som.toca('ok'); menu(); $('#bCont').hidden ? $('#bNovo').focus() : $('#bCont').focus(); }; $('#traz').addEventListener('keydown', e => { if (e.key === 'Escape') $('#tNao').click(); });
   $('#cX').onclick = () => Conta.fecha(); $('#bJog').onclick = () => { Som.ligar(); Som.toca('clique'); Conta.abre(); };
   setInterval(() => { if (typeof J !== 'undefined' && J.modo !== 'carga') Conta.olha(); }, 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) Conta.ultB = 0; if (document.hidden && Conta.eu && Conta.confere() && Conta.sujo()) { Conta.eu.em = Date.now(); Conta.salva(true); } }); addEventListener('online', () => { if (Conta.eu) Conta.salva(); });
