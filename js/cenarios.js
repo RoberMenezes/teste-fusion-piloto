@@ -7,6 +7,8 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+7.1;a
 vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 float racha(vec2 p){p+=vec2(n2(p*2.3),n2(p*2.3+9.))*.5;vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);float d=length(g+h22(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`;
 const GLSL_IMAGEM = 'uniform sampler2D tR;' + GLSL_CONTA.replace(/float n2\(vec2 x\)\{.*\}/, 'float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture2D(tR,(i+f+.5)/256.).r;}').replace(/vec2 h22\(vec2 p\)\{.*\}/, 'vec2 h22(vec2 p){return texture2D(tR,(p+.5)/256.).ba;}'); // o mesmo desenho, consultado na imagem pronta
+// usa a imagem pronta (TEX_F) onde a conta nunca passa de 32 para cada lado; o desenho é o mesmo
+const PRONTA = !/[?&]lento/.test(location.search), GLSL_PRONTA = 'uniform sampler2D tF;float fbmP(vec2 p){return texture2DLodEXT(tF,p/64.+.5,0.).r;}';
 const ruido = fino => fino && QL > 1 ? 'uniform sampler2D tR;' + GLSL_CONTA : QL ? GLSL_IMAGEM : GLSL_IMAGEM.replace('i<4', 'i<2').replace('return s;', 'return s*1.25;');
 // relevo do concreto (Porto, só na Alta): grãos, furos e ondulação, sem emenda. Feito uma vez. rg = inclinação, b = altura
 let TEX_REL = null;
@@ -92,6 +94,7 @@ function ceu(alto, baixo, roxo, rasgo = 0, sol = [0, .3, -1]) {
     fragmentShader: 'varying vec3 d;uniform float t,k,rg;uniform vec3 A,B,s;' + ruido() + `void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(B,A,pow(y,.5));vec2 q=n.xz/(y+.22);float f=fbm(q*1.1+t*.012),g=fbm(q*2.6-t*.02+f);float nv=smoothstep(.36,.78,f*.65+g*.4);c=mix(c,B*.35+vec3(.02,.018,.026),nv*.75*smoothstep(-.02,.2,n.y));c+=B*pow(max(dot(n,s),0.),9.)*.9;c+=vec3(.3,.05,.62)*k*pow(g,2.4)*1.5*smoothstep(0.,.3,n.y);
 if(rg>0.){float r=racha(q*.75+4.),z=smoothstep(.7,.0,length(q-vec2(0.,-1.1))*.55);float l=1.-smoothstep(0.,.1,r);c=mix(c,vec3(.015,.0,.03),smoothstep(.32,.7,z)*.9*rg);c+=vec3(.7,.2,1.6)*l*z*rg*1.8;}
 float r2=1.-smoothstep(0.,.028,racha(q*.45+20.));c+=vec3(.55,.12,1.1)*r2*k*smoothstep(.12,.4,n.y)*smoothstep(.45,.6,fbm(q*.6+2.));gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}` });
+  if (QL && PRONTA && R.capabilities.isWebGL2) { m.uniforms.tF = TEX_F; const p = m.fragmentShader.lastIndexOf('void main(){'); m.fragmentShader = m.fragmentShader.slice(0, p) + GLSL_PRONTA + m.fragmentShader.slice(p).replace(/\bfbm\(/g, 'fbmP('); }
   const o = new THREE.Mesh(new THREE.SphereGeometry(420, 40, 24), m); o.renderOrder = -10; o.frustumCulled = false; return o;
 }
 function placa(txt, w, h, o = {}) {
@@ -99,7 +102,7 @@ function placa(txt, w, h, o = {}) {
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.luz === undefined ? .25 : o.luz, roughness: .5, side: THREE.DoubleSide }); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
 }
 class Cena {
-  constructor(piso, forca) { this.g = new THREE.Group(); this.S = new Molde(); this.P = new Molde(); this.obst = []; this.mat = matCena(piso, forca); this.mp = matPredio(); this.anim = []; this.tempo = 0; this.lim = [17, 25]; this.folga = [.9, .9]; this.luzes = []; this.verde = []; this.capim = []; }
+  constructor(piso, forca, tema) { this.g = new THREE.Group(); this.S = new Molde(); this.P = new Molde(); this.obst = []; this.mat = matCena(piso, forca, tema); this.mp = matPredio(tema === 'velho' ? { velho: 1 } : {}); this.anim = []; this.tempo = 0; this.lim = [17, 25]; this.folga = [.9, .9]; this.luzes = []; this.verde = []; this.capim = []; }
   cx(x, y, z, w, h, d, t, r = 0, col = false) { this.S.add(caixa(), t, { p: [x, y + h / 2, z], s: [w, h, d], r: Array.isArray(r) ? r : [0, r, 0] }); if (col) this.ob(x, z, w / 2, d / 2, Array.isArray(r) ? r[1] : r, y + h); return this; }
   ob(x, z, hx, hz, r = 0, h = 3) { this.obst.push({ x, z, hx, hz, c: Math.cos(r), s: Math.sin(r), h, R: Math.hypot(hx, hz) }); }
   oc(x, z, r, h = 3) { this.obst.push({ x, z, r, h, R: r }); }

@@ -31,6 +31,9 @@ let QL = CELULAR ? 0 : 2, qualAuto = true;
 try { const n = localStorage.getItem('tfpiloto_qualidade'); if (n !== null && QUALIS[+n]) { QL = +n; qualAuto = false; } } catch (e) { }
 let QC = QUALIS[QL];
 // ruído pronto em uma imagem de 256 x 256: consultar é muito mais leve que calcular em cada ponto da tela
+// luz apagada, ou longe demais para chegar naquele ponto, não entra na conta: a imagem é a mesma e a placa trabalha menos
+{ const pulaLuz = 'RE_Direct( directLight, geometry, material, reflectedLight );', c = THREE.ShaderChunk.lights_fragment_begin, i = c.indexOf(pulaLuz, c.indexOf('NUM_POINT_LIGHTS > 0')); if (i > 0 && !/[?&]lento/.test(location.search)) THREE.ShaderChunk.lights_fragment_begin = c.slice(0, i) + 'if ( directLight.visible ) ' + c.slice(i); }
+const TEX_F = { value: null }; // manchas do cenário e do céu já somadas em uma imagem, de -32 a 32: uma consulta no lugar de quatro. As rachaduras seguem na conta, finas demais para a imagem
 const TEX_R = { value: null }; // preenchida em jogo.js, pela placa de vídeo, com a mesma conta de sempre
 
 function matCorpo(o = {}) {

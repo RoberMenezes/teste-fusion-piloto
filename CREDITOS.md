@@ -56,6 +56,23 @@ Cada som mistura várias gravações, cortadas e ajustadas para este jogo. Todas
 | Trovão com chuva | Rain, long thunder | WuxiaScrub | https://opengameart.org/content/rain-long-thunder | CC0 1.0 |
 | Camadas de golpe, pedra e choque | 150 Combat Sound Effects | untamedpixels (reúne Kenney, Cosmo Myzrail Gorynych e lentikula) | https://opengameart.org/content/150-combat-sound-effects | CC0 1.0 |
 
+## Texturas dos cenários
+
+Pasta `texturas/`. Reduzidas e juntadas (relevo e aspereza na mesma imagem) para este jogo.
+
+| O que é | Nome no site | Link | Licença |
+|---|---|---|---|
+| Piso do metrô | worn_tile_floor | https://polyhaven.com/a/worn_tile_floor | CC0 1.0 (Poly Haven) |
+| Concreto | dirty_concrete | https://polyhaven.com/a/dirty_concrete | CC0 1.0 (Poly Haven) |
+| Chão do parque | forrest_ground_01 | https://polyhaven.com/a/forrest_ground_01 | CC0 1.0 (Poly Haven) |
+| Lama | brown_mud_03 | https://polyhaven.com/a/brown_mud_03 | CC0 1.0 (Poly Haven) |
+| Casca de árvore | bark_brown_02 | https://polyhaven.com/a/bark_brown_02 | CC0 1.0 (Poly Haven) |
+| Rocha | rock_boulder_dry | https://polyhaven.com/a/rock_boulder_dry | CC0 1.0 (Poly Haven) |
+| Pedra antiga | old_stone_wall | https://polyhaven.com/a/old_stone_wall | CC0 1.0 (Poly Haven) |
+| Asfalto | asphalt_02 | https://polyhaven.com/a/asphalt_02 | CC0 1.0 (Poly Haven) |
+| Areia | gravelly_sand | https://polyhaven.com/a/gravelly_sand | CC0 1.0 (Poly Haven) |
+| Neve | snow_02 | https://polyhaven.com/a/snow_02 | CC0 1.0 (Poly Haven) |
+
 ## Programa e letras
 
 | O que é | Autor | Link | Licença |

@@ -39,7 +39,7 @@ float ob=smoothstep(.4,.62,fbm(q*.3+9.));asp=mix(.9,.24,ob);diffuseColor.rgb*=mi
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 A=cross(Y,normal),B=cross(normal,X);float D=dot(X,A);float k=exp(-length(vViewPosition)*.02)*.85;vec3 g=sign(D)*(clamp(dFdx(alt),-.2,.2)*A+clamp(dFdy(alt),-.2,.2)*B);normal=normalize(abs(D)*normal-k*g);}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=luz;');
-  }; return m;
+  }; return window.rochaNova ? rochaNova(m, tema) : m;
 }
 // uma ilha de pedra: topo plano (y = 0) e a parte de baixo pontuda e irregular
 const contorno = (R, s, a) => R * (1 + .055 * Math.sin(a * 3 + s) + .04 * Math.sin(a * 5 - s * 2) + .022 * Math.sin(a * 11 + s * 3));

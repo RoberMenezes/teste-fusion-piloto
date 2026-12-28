@@ -80,3 +80,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(max-height:520px),(max-width:900px) and (orientation:portrait){#est:has(~#jog:not([hidden])){display:none}}
 @media(max-height:520px){#jog{margin-top:0}.titulo .bts{gap:7px}.titulo .bts .bt{padding:0 11px;font-size:18px}#conta .painel{width:min(620px,100%);padding:14px 20px;gap:8px;grid-template-columns:1fr 1fr}#conta h2,#cP,#cE,#cRep{grid-column:1/3}#cP{font-size:14px;line-height:1.25}#conta input{min-height:42px}}
 @media(max-height:520px){#traz .painel{width:min(620px,100%);padding:14px 20px;gap:9px}}
+@media(max-width:480px){#tb{grid-template-columns:repeat(3,64px);gap:6px;right:8px}#tb button{width:64px;height:60px}#joy{left:12px}}#joy,#tb,#hud{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#hud,#hud *,#toque,#toque *{touch-action:none}
+#relogio,#relogio *,button{touch-action:manipulation}#tb button{touch-action:none}
+#relT{height:112px;overflow:auto}@media(max-height:480px){#relogio .cx{gap:4px;padding:16px 0 0}#rel{width:min(440px,84vw,54vh)}#relT{height:80px;max-width:620px;font-size:13px;line-height:1.25}}

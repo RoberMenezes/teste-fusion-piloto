@@ -8,7 +8,7 @@ const GRUPO_MENU = [ // [herói, x, z, altura do degrau, giro, pose]
 ];
 const CX_G = 2.4, Y_CID = -36, AV = -40; // centro do grupo, chão da cidade e avenida
 function cidadeMenu(c) { // a cidade vista de cima: avenida, quarteirões, letreiros e trânsito
-  const k = new Cena(9, 0), g = new THREE.Group(), S = k.S, cal = T('#4d4a4a', .9), asf = T('#1a1b20', .55), br = T('#c9c4b6', .7), am = T('#c89a18', .7), lamp = T('#ffc684', .4, 0, 3), CORES = ['#4c4d53', '#5a5550', '#3c4048', '#66615c', '#6b5148', '#4a4f4b', '#59606b', '#74584a'];
+  const k = new Cena(9, 0, 'velho'), g = new THREE.Group(), S = k.S, cal = T('#4d4a4a', .9), asf = T('#1a1b20', .55), br = T('#c9c4b6', .7), am = T('#c89a18', .7), lamp = T('#ffc684', .4, 0, 3), CORES = ['#4c4d53', '#5a5550', '#3c4048', '#66615c', '#6b5148', '#4a4f4b', '#59606b', '#74584a'];
   k.mp = matPredio({ ace: '.5', f: '1.15', rx: '.8', cor2: 'vec3(.62,.8,1.)', brilho: '.55+.45*h21(id+1.7)' });
   k.chao(1500, 1500, T('#26262b', .9)); k.cx(AV, .01, -330, 21, .04, 760, asf); for (const s of [-1, 1]) k.cx(AV + s * 13, 0, -330, 5, .22, 760, cal);
   for (let z = -20; z > -640; z -= 9) for (const x of [-5.2, 0, 5.2]) k.cx(AV + x, .06, z, x ? .22 : .3, .02, x ? 4 : 9, x ? br : am);
@@ -62,7 +62,7 @@ function telaoHerois(g, x, y, z, w, h) { // telão de LED que mostra um herói d
   des(); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(1.25, 1.25, 1.25) })); m.position.set(x, y, z); g.add(m); let t = 0; J.telao = { L, get id() { return L[n]; } }; return dt => { t += dt; if (t >= 5) { t -= 5; des(); } };
 }
 function montaCidade() {
-  const s = new THREE.Scene(); s.userData.menu = 1; cena = s; const c = new Cena(0, .8), { pl, k } = cidadeMenu(c); terraco(c);
+  const s = new THREE.Scene(); s.userData.menu = 1; cena = s; const c = new Cena(0, .8, 'velho'), { pl, k } = cidadeMenu(c); terraco(c);
   // prédio da esquerda com o telão, e letreiros de néon
   const lx = -12.6, lz = -46, g = c.g; const bx = new Molde(); bx.add(caixa(), T('#0d0d11', .5, .4), { p: [lx, 8.4, lz - .5], s: [12.8, 7.6, .8] }); for (const a of [-5, 0, 5]) bx.add(caixa(), T('#22252a', .5, .6), { p: [lx + a, 3, lz - 1], s: [.4, 5, .4] }); g.add(bx.malha(k.mat)); c.anim.push(telaoHerois(g, lx, 8.4, lz, 12.2, 6.9));
   const luz = (tx, x, y, z, w, h, cor, ry) => { const o = pl(tx, x, y - Y_CID, z, w, h, cor, ry); return o; }; const n1 = luz('HOTEL', 19, 7, -58, 11, 3, '#ff5a8a'), n2 = luz('TEATRO', -25.2, -10, -60, 11, 3, '#ffd04a', -1.1); luz('PIZZA', -54.6, -14, -80, 9, 3, '#5affa0', 1.1); luz('CINEMA', 50, 8, -96, 17, 4.4, '#5ac8ff'); luz('24 HORAS', -54.6, -20, -110, 9, 2.6, '#ff8a3a', 1.1);

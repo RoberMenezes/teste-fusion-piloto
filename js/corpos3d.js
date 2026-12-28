@@ -451,4 +451,6 @@ MODELO.light = (el = 'fogo', capuz) => {
   return r;
 };
 // quem muda de forma no meio da luta já entra com todas as roupas montadas e na placa de vídeo, para não travar na troca
+// as seis andam sempre juntas, no meio da multidão: corpo leve com as texturas boas, senão as fases 2 e 3 da DLC 1 passam de 2 milhões de triângulos por quadro
+for (const id of ['elfo', 'mago', 'elastico', 'moto', 'fernfire', 'light']) { HEROIS3D[id].grupo = 1; const faz = MODELO[id]; MODELO[id] = (...a) => { const d = DET; DET = Math.min(d, .55); try { return faz(...a); } finally { DET = d; } }; }
 function aqueceFormas3d(L) { for (const id of L) { if (id === 'light' && M3D.light) for (const f of ELS3D) { if (!LIGHT3D[f] || !LIGHT3D[f].aquecido) { solta(MODELO.light(f)); if (LIGHT3D[f]) LIGHT3D[f].aquecido = 1; } const M = LIGHT3D[f]; if (M) for (const t of ['cor', 'rel', 'rosto']) if (M.tex[t]) R.initTexture(M.tex[t]); } const F = id === 'megafire' || id === 'reverso' ? ELS3D : id === 'cientista' ? [true] : []; for (const f of F) { const M = M3D[f === true ? 'fera' : id + '-' + f]; if (!M) continue; if (!M.aquecido) { M.aquecido = 1; solta(MODELO[id](f)); } for (const t of ['cor', 'rel']) if (M.tex[t]) R.initTexture(M.tex[t]); } } }
