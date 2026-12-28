@@ -1,4 +1,4 @@
-# Créditos do Teste Fusion: Piloto
+# Créditos do Teste Fusion: O Jogo
 
 Conferido em 26/12/2026. Jogo gratuito, feito para jogar com amigos.
 

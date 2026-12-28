@@ -89,7 +89,7 @@ const Conta = {
   pergunta() {
     const o = JSON.parse(this.original() || '{}'), s = this.ob(o.tfpiloto1), n = this.ob(o.tfpiloto_niveis), eq = (s.e || []).map(i => H[i] ? H[i].nome : i).join(', '), L = Object.keys(n).filter(i => H[i] && n[i].xp >= XP_NV).sort((a, b) => n[b].xp - n[a].xp), p = salvo(), t = [];
     t.push(s.e ? `Campanha na fase ${s.f + 1}, com ${eq}.` : 'Nenhuma campanha da história em andamento.'); if (L.length) t.push(`Níveis: ${L.slice(0, 3).map(i => `${H[i].nome} ${Math.min(NV_MAX, 1 + Math.floor(n[i].xp / XP_NV))}`).join(', ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.`); if (o.tfpiloto_void || o.tfpiloto_dlc || o.tfpiloto_dlc2) t.push('As DLCs que você abriu vêm junto.');
-    $('#tP').textContent = t.join(' '); $('#tA').textContent = (s.e && p ? `Ela substitui a campanha do Piloto, que está na fase ${p.f + 1}. ` : '') + 'Em cada herói fica o maior nível. O jogo original não muda.'; $('#traz').hidden = false; $('#tSim').focus();
+    $('#tP').textContent = t.join(' '); $('#tA').textContent = (s.e && p ? `Ela substitui a campanha deste jogo, que está na fase ${p.f + 1}. ` : '') + 'Em cada herói fica o maior nível. O jogo antigo não muda.'; $('#traz').hidden = false; $('#tSim').focus();
   },
   traz1() {
     guardaClk(); if (G.est) G.est = null; const o = this.original(), aqui = this.foto(), a = JSON.parse(o), b = JSON.parse(aqui); this.poe('tfpiloto_antes', aqui); if (!a.tfpiloto1 && b.tfpiloto1) a.tfpiloto1 = b.tfpiloto1;
