@@ -57,8 +57,8 @@ function fio3d(m, pts, L, cor) { // uma mecha chata que passa pelos pontos
 function medeCabeca(M) { const P = M.geos.raspado.attributes.position; let a = 0, b = 0, t = 0; for (let i = 0; i < P.count; i++) { a = Math.max(a, Math.abs(P.getX(i))); b = Math.max(b, Math.abs(P.getZ(i) + .018)); t = Math.max(t, P.getY(i)); } return { a, b, t }; }
 function liso3d(M, m, o) { // cai reto até as costas; o.franja 0 deixa a testa livre, repartido no meio
   const { a, b, t } = medeCabeca(M), cz0 = -.018; let sd = o.sd; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, muito = QL > 0, n = muito ? o.n || 230 : 100, N = muito ? 13 : 8; m.add(M.geos.raspado, o.c[2]);
-  for (let k = 0; k < n; k++) { const g = (k + R() * .8) / n * TAU, sx = Math.sin(g), cz = Math.cos(g), cam = k % 3, e = .012 + cam * .006 + R() * .003, fr = o.franja && cz > .60, tras = clamp(-cz * 1.6 + .25), lado = !fr && cz > -.12;
-    const fim = fr ? 1.690 + .012 * R() : lado ? lerp(1.42, o.fim + .10, clamp(.5 - cz)) + R() * .03 : o.fim + R() * .035 + Math.abs(sx) * .05, pts = [];
+  for (let k = 0; k < n; k++) { const g = (k + R() * .8) / n * TAU, sx = Math.sin(g), cz = Math.cos(g), cam = k % 3; if (o.so && !o.so(cz)) continue; const e = .012 + cam * .006 + R() * .003, fr = o.franja && cz > .60, tras = clamp(-cz * 1.6 + .25), lado = !fr && cz > -.12;
+    const fim = fr ? (o.franjaY || 1.690) + .012 * R() : lado ? lerp(1.42, o.fim + .10, clamp(.5 - cz)) + R() * .03 : o.fim + R() * .035 + Math.abs(sx) * .05, pts = [];
     for (let i = 0; i <= N; i++) { const u = i / N, y = lerp(t + .001 + cam * .001, fim, Math.pow(u, fr ? 1.25 : 1.12)), q = clamp((y - (t - .11)) / (.111)), r = Math.sqrt(Math.max(0, 1 - q * q)), baixo = clamp((1.55 - y) / .16), z = cz0 + cz * r * (b + e); let x = sx * r * (a + e) * (1 + .06 * clamp((1.70 - y) / .1)); let zz = z - .052 * suave(baixo) * tras; if (lado) { zz += (.075 + .02 * cz) * suave(baixo) * clamp(cz * 2 + .5); x += Math.sign(sx) * .012 * suave(baixo); if (cz > .45) { const ab = suave(clamp((t - .035 - y) / .06)); x += Math.sign(sx) * ab * .038 * clamp((cz - .45) / .5); zz -= ab * .030 * clamp((cz - .45) / .5); } } pts.push(v3(x, y, zz)); }
     fio3d(m, pts, (muito ? .0135 : .026) * (.85 + R() * .4), o.mecha && fr && o.mecha(g) || o.mechaL && !fr && o.mechaL(g) || o.c[R() < .22 ? 1 : R() < .3 ? 2 : 0]); }
 }
@@ -191,7 +191,7 @@ MODELO.megafireAntigo = MODELO.megafire;
 const CABELO_MF = { c1: T('#171516', .5), c2: T('#302b2d', .42), n: 440, topo: .100, lado: .046, larg: .0135, esp: .58, dir: [.28, .5, -.45], frente: .42, abre: .35, var: .55, queda: .35, sd: 13 }, PE_MF = 1.08;
 const PES_MF = { fogo: ['#f0bc22', '#3a1a0c'], trovao: ['#2c2c30', '#0a0a0c'], solar: ['#e9e6df', '#ef7a1a'], planta: ['#26401f', '#1c1208'], gelo: ['#2f7fb0', '#cfe9f6'], vento: ['#e6ebf2', '#1b2f63'], terra: ['#3a281b', '#120c08'] };
 const TINTA_MF = el => (k, x, y) => TINTA_AD(k) || (el === 'solar' && Math.abs(x) > .624 ? PELE_R : [el === 'gelo' ? .55 : .78, 0, el === 'trovao' || el === 'fogo' || el === 'terra' ? .35 : 0]);
-function montaMF(el, cor = x => x) { // cor: o Reverso usa as mesmas peças com as cores trocadas
+function montaMF(el, cor = x => x, menina) { // cor: o Reverso usa as mesmas peças com as cores trocadas
   const Q = (c, ...a) => T(cor(c, a[2] || 0), ...a); return (prende, M) => {
     const [bo, so] = PES_MF[el], b1 = Q(bo, .5), cl = Q(CORES_EL[el], .45, .1, .6), GO = { fogo: '#d9541c', trovao: '#131316', solar: '#ef7a1a', planta: '#121a13', gelo: '#2f7fb0', vento: '#e6ebf2', terra: '#1c1613' }[el];
     pes3d(M, prende, b1, Q(so, .8), .98); for (const [s, l] of LADOS) cano3d(M, prende, s, l, { fogo: .345, trovao: .362, solar: .322, planta: .362, gelo: .385, vento: .362, terra: .372 }[el], .013, b1, .008);
@@ -209,6 +209,7 @@ function montaMF(el, cor = x => x) { // cor: o Reverso usa as mesmas peças com 
       if (el === 'fogo') poe3d(prende, 'upperarm_' + l, noOsso3d(M, 'upperarm_' + l), m => { for (let i = 0; i < 5; i++) m.add(mecha(v3(s * .040, .000 - i * .004, -.040 + i * .020), v3(s * .55, .9, (i - 2) * .12), .085 + (i % 2) * .03, .017, -.3, null, 6), Q(i % 2 ? '#ffb52e' : '#ff6a14', .5, 0, 1)); });
     }
     const rev = cor !== montaMF.igual, cb = Object.assign({}, CABELO_MF, rev ? { c1: T('#0c0b0e', .5), c2: T('#24222a', .42), topo: .125, esp: .70, queda: .12, dir: [.25, .55, -.4] } : 0); if (el === 'solar') Object.assign(cb, { topo: .008, lado: .034, frente: .6, var: .2 }); if (el === 'gelo') Object.assign(cb, { topo: .050, lado: .020, frente: .75 });
+    if (menina) { menina(prende, M, el); return; }
     cabeca3d(M, prende, T(rev ? '#e9e7e2' : '#141112', .8), m => cabelo3d(M, m, cb));
     if (el === 'trovao' && !rev) poe3d(prende, 'Head', naCabeca3d(M), m => { for (let i = 0; i < 4; i++) { const y = .030 - i * .016, x = .038 + (i % 2 ? .006 : 0); m.add(caixa(), T('#d3131b', .5, 0, .7), { p: [x, y < .02 && y > -.02 ? y - .030 : y + .006, .0860 - Math.max(0, .01 - y) * .10], s: [.0045, .017, .003], r: [0, .35, i % 2 ? .5 : -.5] }); } });
   };
@@ -376,5 +377,78 @@ const GELC = {
   }, caras: SO_CARA
 };
 MODELO.gelc = () => { if (!M3D.gelc) return MODELO.gelcAntigo(); const M = M3D.gelc, r = corpo3d(M, GELC, 'rosto'), v = pecasDe('gelc', () => MODELO.gelcAntigo()); r.mao3d = null; for (const [, l, L] of LADOS) { const q = trazProp(r, v, 'lam' + L, 'hand_' + l, naMaoDe(M, l)); if (q) q.renderOrder = 1; } return r; };
+// ===== As outras versões do Mega Fire (DLC 1): o corpo dele com a roupa e as armas de cada uma =====
+for (const id of ['elfo', 'mago', 'elastico', 'moto']) HEROIS3D[id] = { rosto: 1, corpo: 'megafire', tarde: 1 };
+HEROIS3D.fernfire = { corpo: 'fern', relevo: 'modelos3d/fern', tarde: 1 }; HEROIS3D.light = { rosto: 2, corpo: 'megafire', tarde: 1 }; // rosto 2: tem o próprio rosto
+for (const id of ['elfo', 'mago', 'elastico', 'moto', 'fernfire', 'light']) MODELO[id + 'Antigo'] = MODELO[id];
+const velho3d = id => VELHO3D['v-' + id] || (VELHO3D['v-' + id] = MODELO[id + 'Antigo']());
+const frente3d = (M, y, x = 0) => { const P = M.geos.corpo.attributes.position; let z = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - x) < .018 && Math.abs(P.getY(i) - y) < .014) z = Math.max(z, P.getZ(i)); return z; };
+function brilho3d(r, osso, X, geo, k) { // peça acesa que muda de cor com o elemento
+  const i = r.m3d.id[osso], x = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff })); x.matrixAutoUpdate = false; x.matrix.copy(r.m3d.inv[i]).multiply(X); x.userData.k = k; r.ossos[i].add(x); (r.brilhos = r.brilhos || []).push(x);
+  r.tinge = el => { r.corEl = CORES_EL[el]; for (const b of r.brilhos) b.material.color.copy(C(CORES_EL[el])).multiplyScalar(b.userData.k); }; return x;
+}
+const cabVar = o => Object.assign({}, CABELO_MF, o), TINTA_VAR = (r0, m0 = 0) => k => TINTA_AD(k) || [r0, m0, 0];
+const saia3d = (M, prende, y, comp, abre, cor) => { const k = cinta3d(M, y), m = new Molde(); m.add(loft([[-comp, k.a + abre, k.b + abre, k.z - .012], [-comp * .6, k.a + abre * .72, k.b + abre * .72, k.z - .008], [-comp * .25, k.a + abre * .42, k.b + abre * .42, k.z - .004], [-.01, k.a + .010, k.b + .010, k.z], [.018, k.a + .004, k.b + .004, k.z]], { nu: 72, nv: QL > 0 ? 34 : 18, aberto: 1 }), rel3d(y, cor), { p: [0, y, 0] }); prende(m, pesoSaia); };
+const cintoVar3d = (M, prende, y, h, c, fv) => { const k = cinta3d(M, y), t = new Molde(); t.add(loft([[-h, k.a + .003, k.b + .003], [-h * .8, k.a + .013, k.b + .013], [h * .8, k.a + .013, k.b + .013], [h, k.a + .003, k.b + .003]], { nu: 46, nv: 6, aberto: 1 }), c, { p: [0, y, k.z] }); t.add(caixa(), fv, { p: [0, y, k.z + k.b + .013], s: [.044, h * 1.9, .010] }); prende(t, 'pelvis'); };
+const REL_VAR = T('#ff7a1a', .45, .1, .45);
+const ELFO = { esc: .955, larg: .94, tinta: TINTA_VAR(.82), caras: SO_CARA, monta: (prende, M) => {
+  const bo = T('#3c2415', .6), so = T('#170d07', .8), tu = T('#2c6a3d', .85), t2 = T('#1f4c2c', .9), la = T('#e8701a', .8), l2 = T('#c4570f', .85), co = T('#5a361d', .65), pn = T('#e8dcc4', .75), pele = T(PELE.clara, .55), { a } = medeCabeca(M), oy = naCabeca3d(M).elements[13];
+  pes3d(M, prende, bo, so, .98); for (const [s, l] of LADOS) cano3d(M, prende, s, l, .372, .015, co, .009); relogio3d(M, prende, REL_VAR);
+  encolhe3d(M, .66, .97, .024); saia3d(M, prende, .975, .27, .080, p => p.y < -.232 + zig(Math.atan2(p.x, p.z), .022, 2.4) ? t2 : tu); cintoVar3d(M, prende, .972, .018, co, T('#d9a24a', .3, .8));
+  poe3d(prende, 'spine_03', M4().makeTranslation(0, 1.500, -.045), m => { m.add(toro(.36, 26), la, { s: [.104, .098, .115], r: [Math.PI / 2 - .20, 0, 0] }); m.add(toro(.30, 26), l2, { p: [0, -.026, .010], s: [.116, .110, .10], r: [Math.PI / 2 - .12, .1, 0] }); for (const x of [-.62, -.2, .2, .62]) m.add(mecha(v3(x * .10, -.02, .108 - Math.abs(x) * .03), v3(x * .7, -1, .16), .150, .034, .15, null, 6), Math.abs(x) > .5 ? l2 : la); });
+  poe3d(prende, 'spine_03', M4().makeTranslation(-.055, 1.285, -.205).multiply(M4().makeRotationZ(.36)), m => { m.add(cil(16), co, { s: [.046, .36, .046] }); for (const y of [-.15, .02, .165]) m.add(cil(16), bo, { p: [0, y, 0], s: [.050, .018, .050] }); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU, x = Math.cos(q) * .024, z = Math.sin(q) * .024; m.add(cil(6), T('#8a5a30', .6), { p: [x, .215, z], s: [.0035, .12, .0035] }); for (const g of [0, Math.PI / 2]) m.add(caixa(), i % 2 ? pn : la, { p: [x, .262, z], s: [.022, .056, .002], r: [0, g + q, 0] }); } });
+  cabeca3d(M, prende, T('#241712', .8), h => cabelo3d(M, h, cabVar({ c1: T('#2a1a12', .5), c2: T('#54362a', .42), sd: 23, queda: .3 })));
+  poe3d(prende, 'Head', M4(), m => { for (const s of [-1, 1]) { m.add(mecha(v3(s * a * .90, oy - .030, -.018), v3(s * .74, .58, -.52), .135, .024, -.10, null, 7), pele); m.add(mecha(v3(s * a * .95, oy - .026, -.012), v3(s * .74, .58, -.50), .095, .012, -.10, null, 6), T('#d99a80', .6)); } });
+} };
+MODELO.elfo = () => { if (!M3D.elfo) return MODELO.elfoAntigo(); const M = M3D.elfo, r = corpo3d(M, ELFO, 'rosto'), v = velho3d('elfo'), X = naMaoDe(M, 'l'); r.mao3d = null; trazProp(r, v.prop, 'arcoM', 'hand_l', X); for (const q of v.brilhos) brilho3d(r, 'hand_l', X, q.geometry, q.userData.k); r.tinge('fogo'); return r; };
+const MAGO = { esc: .935, larg: .94, tinta: (k, x) => TINTA_AD(k) || (Math.abs(x) > .618 ? PELE_R : [.86, 0, 0]), caras: SO_CARA, monta: (prende, M) => {
+  const bo = T('#54331f', .6), so = T('#1b0f08', .8), ou = T('#d9a02c', .35, .8), ma = T('#7c181d', .88), m2 = T('#591014', .92), fo = T('#ff8a2a', .2, 0, 1.6), mt = p => p.y < .168 ? ou : p.y < .182 ? m2 : p.y > .458 ? ou : Math.sin(Math.atan2(p.x, p.z) * 16) > .72 ? m2 : ma;
+  pes3d(M, prende, bo, so, .98); for (const [s, l] of LADOS) cano3d(M, prende, s, l, .232, .013, so, .009); relogio3d(M, prende, REL_VAR);
+  poe3d(prende, () => ['spine_03', 'spine_03', 1], noPeito3d(1.10, -.035), m => { m.add(loft([[.125, .282, .200, -.004], [.150, .280, .198, -.004], [.215, .272, .190, -.004], [.32, .252, .164, -.003], [.395, .222, .136, -.006], [.445, .150, .106, -.008], [.478, .098, .088, -.010]], { nu: 84, nv: QL > 0 ? 34 : 20, aberto: 1, pow: 2.2 }), mt); m.add(esfera(16), ou, { p: [0, .405, .122], s: [.034, .038, .014] }); m.add(esfera(16), fo, { p: [0, .405, .130], s: [.024, .028, .014] }); for (const s of [-1, 1]) m.add(caixa(), ou, { p: [s * .062, .412, .112], s: [.066, .008, .008], r: [0, s * .30, s * .10] }); });
+  { const g = new Molde(); g.add(loft([[-.02, .102, .094], [.022, .098, .092, -.004], [.052, .106, .102, -.010], [.058, .100, .096, -.010]], { nu: 40, nv: 8, aberto: 1 }), rel3d(1.518, p => p.y > .044 ? ou : ma), { p: [0, 1.518, -.045], r: [.14, 0, 0] }); prende(g, () => ['neck_01', 'spine_03', .4]); }
+  cabeca3d(M, prende, T('#141112', .8), h => cabelo3d(M, h, cabVar({ topo: .080, sd: 41, esp: .5 })));
+} };
+MODELO.mago = () => {
+  if (!M3D.mago) return MODELO.magoAntigo(); const M = M3D.mago, r = corpo3d(M, MAGO, 'rosto'), v = velho3d('mago'), X = naMaoDe(M, 'r'), i = M.id.hand_r; r.mao3d = null; trazProp(r, v.prop, 'cajado', 'hand_r', X); for (const q of v.brilhos) brilho3d(r, 'hand_r', X, q.geometry, q.userData.k);
+  const b = new THREE.Mesh(esfera(20), new THREE.MeshStandardMaterial({ color: C('#ffd9b0'), transparent: true, opacity: .28, roughness: .05, metalness: .1, depthWrite: false })); b.matrixAutoUpdate = false; b.matrix.copy(M.inv[i]).multiply(X).multiply(M4().makeTranslation(0, -.345, 1.13)).multiply(M4().makeScale(.095, .095, .095)); r.ossos[i].add(b); r.tinge('fogo'); return r;
+};
+const ELASTICO = { esc: .975, larg: .94, tinta: TINTA_VAR(.46, .03), caras: SO_CARA, monta: (prende, M) => {
+  const pr = T('#131215', .5), so = T('#060607', .8), c1 = T('#131116', .86), c2 = T('#1f1c24', .82), fo = T('#7a0c11', .8);
+  pes3d(M, prende, pr, so, .98); relogio3d(M, prende, REL_VAR); gola3d(prende, pr, 1); capa3d(M, prende, p => p.z > -.02 && Math.abs(p.x) > .30 ? fo : Math.sin(Math.atan2(p.x, p.z) * 24) > .70 ? c2 : c1, { e: .92, z: .012 });
+  poe3d(prende, 'spine_03', M4(), m => { for (const s of [-1, 1]) m.add(esfera(14), T('#d9a02c', .3, .9), { p: [s * .108, 1.470, frente3d(M, 1.455, s * .108) + .004], s: [.017, .017, .010] }); });
+  cabeca3d(M, prende, T('#141112', .8), h => cabelo3d(M, h, cabVar({ topo: .118, dir: [.10, .85, -.4], queda: .1, sd: 53 })));
+} };
+MODELO.elastico = () => { if (!M3D.elastico) return MODELO.elasticoAntigo(); const M = M3D.elastico, r = corpo3d(M, ELASTICO, 'rosto'), m = new Molde(); r.mao3d = null; m.add(esfera(14), T('#fff'), { p: [0, 1.236, frente3d(M, 1.236) + .003], s: [.013, .019, .008] }); brilho3d(r, 'spine_03', M4(), m.geo(), 2.4); r.tinge('fogo'); return r; };
+const MOTOQ = { esc: .975, larg: .98, tinta: (k, x, y) => TINTA_AD(k) || (Math.abs(x) > .17 && y > 1.2 ? [.38, .05, 0] : y > .97 ? [.42, .05, 0] : y > .36 ? [.88, 0, 0] : [.42, .05, 0]), caras: SO_CARA, monta: (prende, M) => {
+  const bo = T('#121214', .42, .05), so = T('#050506', .8), co = T('#1d1d21', .4, .05), cr = T('#cfd4dc', .18, 1), jo = T('#33363d', .45, .35), la = T('#8a6a3a', .3, .9), cr2 = T('#1a1412', .7), { a, b, t } = medeCabeca(M);
+  pes3d(M, prende, bo, so, 1.04); relogio3d(M, prende, REL_VAR); golaPe3d(prende, co, 2.55, .062, 1.02); cintoVar3d(M, prende, .966, .018, T('#2a1a11', .55), cr);
+  for (const [s, l] of LADOS) { cano3d(M, prende, s, l, .346, .014, bo, .010); const an = anel3d(M, 'y', .53, s), k = new Molde(); k.add(new THREE.SphereGeometry(1, 20, 14), jo, { p: [an.x, .540, an.z + an.b - .010], s: [.042, .058, .026] }); for (const y of [.505, .575]) k.add(cil(8), cr, { p: [an.x, y, an.z + an.b + .010], s: [.005, .006, .005], r: [Math.PI / 2, 0, 0] }); prende(k, 'calf_' + l); }
+  poe3d(prende, 'spine_03', M4(), m => { for (const s of [-1, 1]) { const z = frente3d(M, 1.42, s * .075); m.add(mecha(v3(s * .058, 1.490, z - .012), v3(s * .62, -1, .22), .115, .030, .1, null, 6), co); m.add(cil(8), cr, { p: [s * .092, 1.405, frente3d(M, 1.405, s * .092) + .004], s: [.005, .005, .005], r: [Math.PI / 2, 0, 0] }); } });
+  cabeca3d(M, prende, T('#141112', .8), h => cabelo3d(M, h, cabVar({ topo: .092, frente: .1, var: .6, sd: 67 })));
+  const y = t - .062, F = b * .86 - .018; poe3d(prende, 'Head', M4(), m => { m.add(loft([[-.010, a * .93 + .010, b * .93 + .010, 0], [.010, a * .90 + .010, b * .90 + .010, 0]], { nu: 40, nv: 3, aberto: 1 }), cr2, { p: [0, y, -.018] }); for (const s of [-1, 1]) { m.add(cil(22), la, { p: [s * .034, y, F + .020], s: [.029, .026, .026], r: [Math.PI / 2 - .10, 0, s * -.22] }); m.add(esfera(16), T('#ff8a2a', .06, .3, .35), { p: [s * .035, y + .001, F + .032], s: [.022, .020, .009], r: [0, s * .22, 0] }); } m.add(caixa(), la, { p: [0, y, F + .024], s: [.018, .008, .010] }); });
+} };
+MODELO.moto = () => { if (!M3D.moto) return MODELO.motoAntigo(); const r = corpo3d(M3D.moto, MOTOQ, 'rosto'); r.mao3d = null; r.moto = fazMoto(r); r.g.add(r.moto); r.prop.moto = r.moto; return r; };
+const FERNF = corpoFern('#4e0c12', '#120608', '#f6c21c', (prende, M) => { relogio3d(M, prende, REL_VAR); cabeca3d(M, prende, T('#14110f', .72), h => cabelo3d(M, h, cabVar({ topo: .088, sd: 29 }))); });
+MODELO.fernfire = () => {
+  if (!M3D.fernfire) return MODELO.fernfireAntigo(); const M = M3D.fernfire, r = corpo3d(M, FERNF);
+  for (const [, l] of LADOS) { const m = new Molde(); for (const d of ['index', 'middle', 'ring', 'pinky']) { const p = M.WP[M.id[d + '_01_' + l]]; m.add(esfera(8), T('#fff'), { p: [p.x, p.y + .017, p.z], s: [.011, .009, .009] }); } brilho3d(r, 'hand_' + l, M4(), m.geo(), 2.2); } r.tinge('fogo'); return r;
+};
+// Light: a menina. As mesmas sete roupas do Mega Fire, num corpo mais fino, com cabelo comprido e liso
+const LIGHT3D = {}, cabeloLight = (prende, M, el) => {
+  const c = [T('#15131b', .86), T('#1f1c29', .80), T('#0e0d13', .88)], vm = T('#d3131b', .5, 0, .15); cabeca3d(M, prende, T('#141012', .8), h => { /* boné: sem franja; capuz: só a franja e as mechas da frente */ liso3d(M, h, { c, fim: el === 'gelo' ? 1.40 : 1.20, franja: 1, franjaY: naCabeca3d(M).elements[13] + .046, so: el === 'solar' ? cz => cz < .30 : el === 'gelo' ? cz => cz > .42 : 0, sd: 61, mecha: g => g > .10 && g < .42 ? vm : 0, mechaL: g => g > .98 && g < 1.16 ? vm : 0 }); });
+};
+const montaLight = (prende, M) => { const bo = T('#c4231c', .5), br = T('#ece7de', .7); pes3d(M, prende, bo, br, .93); for (const [s, l] of LADOS) cano3d(M, prende, s, l, .148, .014, br, .006); gola3d(prende, T('#ff8a1e', .7)); relogio3d(M, prende, REL_VAR); cabeloLight(prende, M, 'fogo'); };
+function corpoLight(B, el) { // aproveita o corpo do garoto: cintura e braços mais finos, quadril um pouco mais largo
+  const M = Object.assign({}, B, { pronto: 0, aquecido: 0, geos: Object.assign({}, B.geos), tex: Object.assign({}, B.tex, { rosto: M3D.light.tex.rosto }), de: B }), g = B.geos.corpo.clone(), P = g.attributes.position, G2 = (v, c, l) => Math.exp(-(((v - c) / l) ** 2));
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const a = Math.abs(x); if (a > .20 && y > 1.2) { const k = suave(clamp((a - .20) / .05)) * .16 * (1 - suave(clamp((a - .60) / .04)) * .6); y += (1.452 - y) * k; z += (-.065 - z) * k; } else if (y > .80) { x *= 1 - .13 * G2(y, 1.115, .085) + .055 * G2(y, .90, .07) - .03 * G2(y, 1.40, .06); z += .024 * G2(y, 1.285, .050) * G2(a, .062, .045) * suave(clamp((z + .01) / .05)); } else { const s = Math.sign(x), k = .10 * suave(clamp((.74 - y) / .1)) * suave(clamp((y - .10) / .08)); x += (s * .102 - x) * k; z += (-.045 - z) * k; } P.setXYZ(i, x, y, z); }
+  g.computeBoundingSphere(); g.boundingSphere = new THREE.Sphere(v3(0, .9, 0), 2.4); g.deleteAttribute('color'); g.deleteAttribute('mat'); M.geos.corpo = g; return M;
+}
+MODELO.light = (el = 'fogo', capuz) => {
+  el = el || 'fogo'; const fogo = el === 'fogo', id = 'megafire-' + el, B = fogo ? M3D.light : M3D[id]; if (!B || !M3D.light) return MODELO.lightAntigo(el, capuz); let M = LIGHT3D[el]; if (!M || M.de !== B) M = LIGHT3D[el] = corpoLight(B, el);
+  const r = pecasMF(corpo3d(M, LIGHT3D['o' + el] || (LIGHT3D['o' + el] = { esc: .885, larg: .86, tinta: fogo ? (k, x, y) => TINTA_AD(k) || (Math.abs(x) > .612 ? PELE_R : [.76, 0, 0]) : TINTA_MF(el), monta: fogo ? montaLight : montaMF(el, montaMF.igual, cabeloLight), caras: SO_CARA }), 'rosto'), el, pecasDe(id, () => MODELO.megafireAntigo(el)));
+  if (el === 'fogo') for (const [s, l] of LADOS) r.prop3d('asa' + l, 'foot_' + l, m => { for (const [x, k] of [[.045, 1], [-.030, .8]]) m.add(mecha(v3(s * (xPe(M) + x), .105, -.110), v3(s * x * 4, .75, -1), .125 * k, .018, -.6, null, 6), T('#ff8a2a', .5, 0, 2.2)); }, true);
+  if (capuz && el === 'fogo') r.prop3d('capuz', 'Head', m => { const ve = T('#c4201a', .78), la = T('#ff8a1e', .6, 0, .1); m.add(loft([[-.150, .108, .108, -.034], [-.09, .116, .126, -.036], [0, .120, .136, -.034], [.08, .112, .132, -.034], [.135, .076, .092, -.045], [.158, .012, .016, -.055]], { a0: 2.42, a1: 7.0, aberto: 1, nu: 60, nv: 20 }), p => p.z > .050 && p.y < .13 ? la : ve); }, true, naCabeca3d(M));
+  return r;
+};
 // quem muda de forma no meio da luta já entra com todas as roupas montadas e na placa de vídeo, para não travar na troca
-function aqueceFormas3d(L) { for (const id of L) { const F = id === 'megafire' || id === 'reverso' ? ELS3D : id === 'cientista' ? [true] : []; for (const f of F) { const M = M3D[f === true ? 'fera' : id + '-' + f]; if (!M) continue; if (!M.aquecido) { M.aquecido = 1; solta(MODELO[id](f)); } for (const t of ['cor', 'rel']) if (M.tex[t]) R.initTexture(M.tex[t]); } } }
+function aqueceFormas3d(L) { for (const id of L) { if (id === 'light' && M3D.light) for (const f of ELS3D) { if (!LIGHT3D[f] || !LIGHT3D[f].aquecido) { solta(MODELO.light(f)); if (LIGHT3D[f]) LIGHT3D[f].aquecido = 1; } const M = LIGHT3D[f]; if (M) for (const t of ['cor', 'rel', 'rosto']) if (M.tex[t]) R.initTexture(M.tex[t]); } const F = id === 'megafire' || id === 'reverso' ? ELS3D : id === 'cientista' ? [true] : []; for (const f of F) { const M = M3D[f === true ? 'fera' : id + '-' + f]; if (!M) continue; if (!M.aquecido) { M.aquecido = 1; solta(MODELO[id](f)); } for (const t of ['cor', 'rel']) if (M.tex[t]) R.initTexture(M.tex[t]); } } }

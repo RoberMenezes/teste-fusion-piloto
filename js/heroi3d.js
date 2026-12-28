@@ -35,7 +35,7 @@ const GLB3D = {}, baixa3d = u => GLB3D[u] || (GLB3D[u] = fetch('modelos3d/' + u 
 // as animações gravadas ficam no arquivo do Fern e servem para todos
 async function carrega3d(id, n) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
   const H3 = HEROIS3D[id], P = 'modelos3d/' + id, B = 'modelos3d/' + (H3.corpo || id), alta = n > 0, sf = alta ? '-alta' : '-leve', k = id + sf; if (H3.soCorpo) return; // corpo que só empresta a forma
-  if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d((H3.corpo || id) + sf), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), H3.semOlho ? null : leImagem((H3.olho ? 'modelos3d/reverso' : B) + '-olho.png', 1), alta ? leImagem(P + '-relevo.jpg') : null, H3.cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, H3.rosto ? leImagem(B + '-rosto.jpg', 1) : null, H3.mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
+  if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d((H3.corpo || id) + sf), baixa3d(alta ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), H3.semOlho ? null : leImagem((H3.olho ? 'modelos3d/reverso' : B) + '-olho.png', 1), alta ? leImagem((H3.relevo || P) + '-relevo.jpg') : null, H3.cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, H3.rosto ? leImagem((H3.rosto === 2 ? P : B) + '-rosto.jpg', 1) : null, H3.mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
   M3D[id] = M3D[k];
 }
 const lista3d = tarde => Object.keys(HEROIS3D).filter(id => !HEROIS3D[id].tarde === !tarde), carregaLista3d = (L, n) => Promise.all(L.map(id => carrega3d(id, n).catch(() => { }))); // se faltar arquivo, fica o modelo antigo
@@ -92,7 +92,7 @@ function corpoSegue(r, u, dt) {
   const w = (k, p) => { const q = W3[k] || (W3[k] = new Q4()); q.copy(J[k].quaternion); if (p) q.premultiply(W3[p]); }; w('quadril'); w('tronco', 'quadril'); w('cabeca', 'tronco'); for (const l of ['E', 'D']) { w('a' + l, 'tronco'); w('b' + l, 'a' + l); w('c' + l, 'quadril'); w('p' + l, 'c' + l); w('f' + l, 'p' + l); }
   // o que está acontecendo
   if (at && at !== S.an) { const g = o3 && (u.dash && o3[at.k + '*'] || o3[at.k]), c = g && !g[1][0] ? g : CLIPES[at.k], h = g ? g[1][0] && g : INTEIRO[at.k]; S.golpe = h && C3[h[0]] ? { h, t: 0, fim: h[1][h[1].length - 1][0] } : c && C3[c[0]] ? { c, t: 0, tp: at.d * .32, fim: c[4] || C3[c[0]].n - 1 } : null; } S.an = at;
-  const wl = clamp((u.sPa || 0) * 1.15 - .1) * (u.caido || noAr ? 0 : 1), livre = !at && !pa && !(st.stun > 0) && !u.dash, wlc = wl * (livre ? 1 : 0), quieto = !u.caido && !noAr && livre && !u.combate && u.sV < .45 && !(u.sAt > .05); S.wlc = damp(S.wlc || 0, wlc, 16, dt); S.wp = damp(S.wp, quieto ? 1 : 0, 7, dt); S.wc = damp(S.wc, u.caido ? 1 : 0, 14, dt); S.tc = u.caido ? S.tc + dt : S.wc < .05 ? 0 : S.tc;
+  const wl = clamp((u.sPa || 0) * 1.15 - .1) * (u.caido || noAr ? 0 : 1), livre = !at && !pa && !(st.stun > 0) && !u.dash, wlc = wl * (livre ? 1 : 0), quieto = !u.caido && !noAr && livre && !u.combate && !r.moto && u.sV < .45 && !(u.sAt > .05); S.wlc = damp(S.wlc || 0, wlc, 16, dt); S.wp = damp(S.wp, quieto ? 1 : 0, 7, dt); S.wc = damp(S.wc, u.caido ? 1 : 0, 14, dt); S.tc = u.caido ? S.tc + dt : S.wc < .05 ? 0 : S.tc;
   const V = u.sV / r.esc, kc = suave(clamp((V - 1.7) / 1.6)), re = (u.sRe || 1) < 0, ks = re ? 0 : suave(clamp((V - 4.4) / 2)), fE = ((u.fas / TAU) % 1 + 1) % 1, fz = re ? 1 - fE : fE, fr = c => (((fz + c.pe) % 1 + 1) % 1) * (c.n - 1);
   let gw = 0, gf = 0, gc = null, gi3 = 0; if (S.golpe && S.golpe.h) { const q = S.golpe; q.t += dt; gc = C3[q.h[0]]; gf = noTempo(q.h[1], q.t); gi3 = 1; gw = clamp(q.t / .07) * (1 - suave(clamp((q.t - q.fim + .18) / .18))) * (at ? 1 : 1 - wl); if (q.t >= q.fim) S.golpe = null; }
   else if (S.golpe) { const q = S.golpe; q.t += dt; gc = C3[q.c[0]]; gf = q.t < q.tp ? lerp(q.c[2], q.c[1], q.t / q.tp) : q.c[1] + Math.max(0, q.t - q.tp - .035) * M.fps * q.c[3]; gw = clamp(q.t / .045) * (1 - suave(clamp((gf - q.fim + 9) / 9))); if (gf >= q.fim) S.golpe = null; }
@@ -112,7 +112,7 @@ function corpoSegue(r, u, dt) {
     if (S.novo) D[i].copy(q); else D[i].slerp(q, K);
   }
   // altura: o pé mais baixo encosta no chão; na corrida, sobra o voo de cada passada
-  const solto = noAr || ['sentado', 'joelho', 'agarra', 'puxa'].includes(pa) || u.voa || (at && at.k === 'voadora'); let y = solto ? J.quadril.position.y : -chao3d(M, D) + wl * kc * .03 * Math.max(0, Math.cos(TAU * 2 * (fE - .43)));
+  const solto = noAr || ['sentado', 'joelho', 'agarra', 'puxa'].includes(pa) || u.voa || r.moto || (at && at.k === 'voadora'); let y = solto ? J.quadril.position.y : -chao3d(M, D) + wl * kc * .03 * Math.max(0, Math.cos(TAU * 2 * (fE - .43)));
   if (S.wc > .001) { const c = C3.cai, f = clamp(Math.round(S.tc * M.fps * 1.25), 0, c.n - 1); y = lerp(y, c.p[f * 3 + 1], S.wc); } S.y = S.novo ? y : damp(S.y, y, 34, dt); S.novo = 0;
   const B = r.ossos, L = M.lugar; B[0].position.set(J.quadril.position.x * (1 - S.wp), S.y, J.quadril.position.z + M.WP[0].z);
   for (let i = 0; i < n; i++) { const b = M.corpo[i], p = M.pai[b]; _q.copy(D[i]).multiply(M.W[b]); if (p >= 0) _q.premultiply(_q2.copy(D[L[M.nomes[p]]]).multiply(M.W[p]).conjugate()); B[b].quaternion.copy(_q); }
@@ -123,11 +123,11 @@ function corpoSegue(r, u, dt) {
 }
 // ----- Fern -----
 MODELO.fernAntigo = MODELO.fern; // reserva: usado se o arquivo faltar, e também pelo Fern Fire
-MODELO.fern = muda => muda || !M3D.fern ? MODELO.fernAntigo(muda) : corpo3d(M3D.fern, {
+const corpoFern = (cBo, cSo, cFr, cabelo) => ({ // o Fern Fire usa o mesmo corpo, com outras cores e outro cabelo
   esc: 1.03, larg: 1.2, ombro: 1.08,
   tinta: (k, x, y, z) => k === 'olhos' ? [.2, 0, 0] : y > 1.53 && Math.abs(x) < .2 ? [.52, PELE_M, 0] : Math.abs(x) > .53 || y < .4 ? [.4, .04, 0] : [.62, .03, 0],
   monta: (prende, M) => {
-    const ve = T('#b3161f', .4, .04), so = T('#15151a', .8), am = T('#f6c21c', .35, .3, .1), pr = T('#14110f', .72), p2 = T('#2a2523', .55);
+    const ve = T(cBo, .4, .04), so = T(cSo, .8), am = T(cFr, .35, .3, .1), pr = T('#14110f', .72), p2 = T('#2a2523', .55);
     for (const [s, l] of [[1, 'l'], [-1, 'r']]) {
       const x = .114 * s, a = new Molde(); a.add(loft([[-.145, .02, .024, -.045], [-.125, .042, .05, -.056], [-.06, .05, .064, -.066], [0, .052, .062, -.064], [.05, .052, .05, -.052], [.1, .056, .04, -.042], [.15, .05, .034, -.036], [.185, .03, .024, -.028], [.2, .008, .01, -.02]], { nu: 30, nv: 28, pow: 2.3 }).rotateX(Math.PI / 2), ve, { p: [x, -.006, 0] });
       a.add(loft([[.05, .048, .06, .004], [.09, .045, .055, 0], [.13, .042, .048, 0], [.19, .03, .034, 0]], { nu: 26, nv: 10, aberto: 1 }), ve, { p: [x, 0, -.082] });
@@ -135,6 +135,7 @@ MODELO.fern = muda => muda || !M3D.fern ? MODELO.fernAntigo(muda) : corpo3d(M3D.
       prende(a, (X, Y, Z) => Y > .07 && Z < -.02 ? ['calf_' + l, 'foot_' + l, clamp((Y - .07) / .06)] : ['ball_' + l, 'foot_' + l, clamp((Z - .02) / .06)]);
       const an = anel3d(M, 'y', .4, s), b = new Molde(); b.add(loft([[-.013, an.a, an.b], [-.006, an.a + .005, an.b + .005], [.006, an.a + .005, an.b + .005], [.013, an.a, an.b]], { nu: 30, nv: 6, aberto: 1, pow: 2 }), am, { p: [an.x, .4, an.z] }); prende(b, 'calf_' + l);
     }
+    if (cabelo) { cabelo(prende, M); return; }
     for (const [k, c] of [['cabelo', pr], ['sobrancelha', p2]]) { const m = new Molde(); m.add(M.geos[k], c); prende(m, 'Head'); }
     // mechas espetadas por cima do cabelo raspado
     const m = new Molde(), Gc = M.geos.raspado, I = Gc.index, Pc = Gc.attributes.position, A = v3(), B = v3(), D = v3(), ce = v3(0, 1.725, -.012), nM = Math.round(250 * Math.max(.5, QC.fios)); m.add(Gc, pr); let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ar = []; let tot = 0;
@@ -142,7 +143,8 @@ MODELO.fern = muda => muda || !M3D.fern ? MODELO.fernAntigo(muda) : corpo3d(M3D.
     for (let k = 0, i = 0; k < nM && i < 3000; i++) { const q = R() * tot; let t = ar.findIndex(a => a >= q) * 3; const a = R(), b = R() * (1 - a); A.fromBufferAttribute(Pc, I.getX(t)).multiplyScalar(1 - a - b); A.addScaledVector(B.fromBufferAttribute(Pc, I.getX(t + 1)), a).addScaledVector(D.fromBufferAttribute(Pc, I.getX(t + 2)), b); const n = A.clone().sub(ce).normalize(); if (A.y < 1.725) continue; k++; const al = suave(clamp((A.y - 1.725) / .07)), fr = clamp((A.z - .02) / .05), d = n.multiplyScalar(.8).add(v3((R() - .5) * .45 + .12, .35 + .3 * al, .3 * fr - .35 * (1 - fr) + (R() - .5) * .35)); m.add(mecha(A.clone().addScaledVector(n, -.006), d, (.026 + .034 * al) * (.8 + R() * .5), .0125 + R() * .006, .1 + R() * .5, null, 4), R() < .3 ? p2 : pr); }
     prende(m, 'Head');
   }
-});
+}), FERN3D = corpoFern('#b3161f', '#15151a', '#f6c21c');
+MODELO.fern = muda => muda || !M3D.fern ? MODELO.fernAntigo(muda) : corpo3d(M3D.fern, FERN3D);
 // par de botas sobre a forma do pé do corpo feminino
 function botas3d(a, x, bo, so) {
   a.add(loft([[-.125, .02, .024, -.04], [-.105, .036, .046, -.05], [-.05, .043, .06, -.06], [0, .046, .058, -.058], [.05, .046, .047, -.047], [.1, .05, .038, -.038], [.14, .045, .033, -.033], [.17, .028, .024, -.026], [.185, .008, .01, -.02]], { nu: 30, nv: 28, pow: 2.3 }).rotateX(Math.PI / 2), bo, { p: [x, -.004, -.002] });

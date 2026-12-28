@@ -181,6 +181,11 @@ const Voz = {
   grava(k) { const o = this.bufs[k]; if (!o || !Som.ctx || !Som.voz || Som.mudo) return false; this.cala(); const c = Som.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = o.b; g.gain.value = o.g * 1.6; s.connect(g); g.connect(Som.out); s.start(); this.at = s; return true; },
   cala() { if (this.at) { try { this.at.stop(); } catch (e) { } this.at = null; } if (window.speechSynthesis) speechSynthesis.cancel(); },
   lista: [], pronta() { try { const v = speechSynthesis.getVoices(); this.lista = v.filter(x => /^pt[-_]BR/i.test(x.lang)); if (!this.lista.length) this.lista = v.filter(x => /^pt/i.test(x.lang)); } catch (e) { } },
+  escolhe(mulher, tom) { // muitos celulares só têm voz feminina em português: sem voz de homem, a mesma voz sai bem mais grave
+    const f = this.lista.filter(v => /maria|francisca|luciana|female|feminin|thalita|let[ií]cia|raquel|joana|fernanda|google|flo\b|sandy|shelley|grandma|av[óo]\b/i.test(v.name)), h = this.lista.filter(v => !f.includes(v) && /daniel|ant[oô]nio|felipe|male|masculin|j[uú]lio|duarte|eddy|reed|rocko|grandpa|av[ôo]\b/i.test(v.name));
+    if (mulher) return [f[0] || this.lista.find(v => !h.includes(v)) || this.lista[0], f.length || h.length < this.lista.length || !h.length ? tom : Math.min(2, tom * 1.45)];
+    return h.length ? [h[0], tom] : [this.lista[0], clamp(tom * .55, .1, .75)];
+  },
   fala(id, texto, chave) {
     if (!Som.voz || Som.mudo) return;
     if (this.grava(id + '-' + (chave || 'ultimate'))) return; // sem gravação, usa a voz do computador
@@ -189,7 +194,7 @@ const Voz = {
     let t = texto; for (const k in PRONUNCIA) t = t.split(k).join(PRONUNCIA[k]);
     try {
       speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), p = VOZES[id] || [1, 1.05, 0]; u.lang = 'pt-BR'; u.pitch = p[0]; u.rate = p[1]; u.volume = 1;
-      if (this.lista.length) { const f = this.lista.filter(v => /maria|francisca|luciana|female|feminin|thalita|leticia/i.test(v.name)), h = this.lista.filter(v => /daniel|antonio|felipe|male|masculin|julio/i.test(v.name) && !f.includes(v)); u.voice = (p[2] ? f[0] : h[0]) || this.lista[0]; }
+const [voz, tom] = this.escolhe(p[2], p[0]); if (voz) u.voice = voz; u.pitch = tom;
       speechSynthesis.speak(u);
     } catch (e) { }
   }
