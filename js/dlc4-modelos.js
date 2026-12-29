@@ -1,10 +1,10 @@
 'use strict';
 // ===== DLC 3 "Apocalipse Mutante": corpos do Calypso e das criaturas =====
-const LIMA = '#a6ff1f', LIMA_T = () => T(LIMA, .3, 0, 2.2), CRIS_T = degrade([['#1c1470', .25, .1], ['#4a35f5', .15, .9], ['#7d6cff', .1, 1.25]]);
+const LIMA = '#7d6cff', LIMA_T = () => T(LIMA, .3, 0, 2.2), CRIS_T = degrade([['#1c1470', .25, .1], ['#4a35f5', .15, .9], ['#7d6cff', .1, 1.25]]);
 HEROIS3D.calypso = { rosto: 1, tarde: 1 }; HEROIS3D.mutrap = { rosto: 1, tarde: 1 }; HEROIS3D.mutbru = { rosto: 1, tarde: 1 }; HEROIS3D.policia = { rosto: 1, tarde: 1 };
-// tudo o que é verde-limão na pintura acende: letras, zíper e veias. r.brilho = quanto acende
+// tudo o que é azul arroxeado na pintura acende: letras, zíper e veias. r.brilho = quanto acende
 function acendeLima(r, k, azul) { // azul: nas criaturas, quem acende são as veias azuis
-  r.brilho = { value: k }; for (const s of [r.pele, r.cara]) { if (!s) continue; const m = s.material, f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = q => { f(q); q.uniforms.uLima = r.brilho; q.fragmentShader = 'uniform float uLima;\n' + q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=' + (azul ? 'vec3(.30,.22,1.)*smoothstep(.09,.20,diffuseColor.g)' : 'vec3(.42,1.,.03)*smoothstep(.22,.62,diffuseColor.g-diffuseColor.b)*step(diffuseColor.r,diffuseColor.g)') + '*uLima;'); }; m.customProgramCacheKey = () => (c ? c.call(m) : '') + (azul ? 'azul' : 'lima'); }
+  r.brilho = { value: k }; for (const s of [r.pele, r.cara]) { if (!s) continue; const m = s.material, f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = q => { f(q); q.uniforms.uLima = r.brilho; q.fragmentShader = 'uniform float uLima;\n' + q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=' + (azul ? 'vec3(.30,.22,1.)*smoothstep(.09,.20,diffuseColor.g)' : 'vec3(.72,.60,1.9)*smoothstep(.14,.42,diffuseColor.b-diffuseColor.g)') + '*uLima;'); }; m.customProgramCacheKey = () => (c ? c.call(m) : '') + (azul ? 'azul' : 'lima'); }
 }
 function cristal(m, p, d, comp, larg) { // um cristal lapidado, da raiz p na direção d
   const D = d.clone().normalize(), n = 6, A = Math.abs(D.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0), X = A.clone().cross(D).normalize(), Y = D.clone().cross(X), P = []; for (const [t, w] of [[-.12, .7], [.62, 1], [1, 0]]) for (let i = 0; i < n; i++) { const a = i / n * TAU, q = p.clone().addScaledVector(D, t * comp).addScaledVector(X, Math.cos(a) * w * larg).addScaledVector(Y, Math.sin(a) * w * larg); P.push(q); }
@@ -23,7 +23,7 @@ function mascaraPano(M, prende, cor, cor2) {
 const CALYPSO = {
   esc: 1.04, larg: 1.02, tinta: (k, x, y) => TINTA_AD(k) || (Math.abs(x) > .606 ? [.55, .05, 0] : Math.abs(x) > .17 && y > 1.2 ? [.40, .06, 0] : y > .97 ? [.44, .06, 0] : y > .36 ? [.82, 0, 0] : [.42, .05, 0]),
   monta: (prende, M) => {
-    const bo = T('#101113', .42, .05), so = T('#060607', .8), co = T('#17181c', .4, .06), zi = T('#a6ff1f', .4, 0, .9), pt = T('#0d0e11', .88), p2 = T('#1c1e23', .85), cr = T('#8d939c', .25, 1);
+    const bo = T('#101113', .42, .05), so = T('#060607', .8), co = T('#17181c', .4, .06), zi = T('#7d6cff', .4, 0, .9), pt = T('#0d0e11', .88), p2 = T('#1c1e23', .85), cr = T('#8d939c', .25, 1);
     pes3d(M, prende, bo, so, 1.06); { const m = new Molde(); for (const s of [-1, 1]) for (const l of [s > 0 ? 'l' : 'r']) { const q = new Molde(); q.add(caixa(), zi, { p: [xPe(M) * s, .016, .02], s: [.092, .006, .20] }); prende(q, 'foot_' + l); } }
     for (const [s, l] of LADOS) cano3d(M, prende, s, l, .346, .014, bo, .010); golaPe3d(prende, co, 2.45, .068, 1.05); cinto3d(M, prende, .962, T('#1b1c20', .5), cr);
     mascaraPano(M, prende, pt, p2);
@@ -31,7 +31,7 @@ const CALYPSO = {
     cabeca3d(M, prende, T('#0a1130', .75), h => cabelo3d(M, h, { c1: T('#0b1746', .42), c2: T('#1c3482', .34, 0, .03), n: 440, topo: .074, lado: .034, larg: .0135, esp: .74, dir: [.12, .75, -.30], frente: .22, var: .55, queda: .12, sd: 83 }));
   }, caras: SO_CARA
 };
-MODELO.calypso = () => { if (!M3D.calypso) return MODELO.moto(); const r = corpo3d(M3D.calypso, CALYPSO, 'rosto'); r.mao3d = null; acendeLima(r, .55); return r; };
+MODELO.calypso = () => { if (!M3D.calypso) return MODELO.moto(); const r = corpo3d(M3D.calypso, CALYPSO, 'rosto'); r.mao3d = null; acendeLima(r, 1.7); return r; };
 // ----- criaturas -----
 const PELE_MU = T('#45409c', .6), PELE_BR = T('#3d388a', .62), GARRA_MU = T('#0c1020', .3, .1), DENTE_MU = T('#d5dff0', .35);
 function curva3d(r, o) { // corpo curvado, braços compridos e mãos grandes: muda os ossos depois do movimento normal
