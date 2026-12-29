@@ -33,16 +33,19 @@ function amigoLila(u, ferido) {
   const o = centro(u), d = dirMira(u); let m = .93, a = null; for (const h of L) { const v = centro(h).sub(o), k = v.dot(d) / (v.length() || 1); if (k > m) { m = k; a = h; } } if (a) return a;
   if (ferido) return pior.vida / pior.max < Math.min(.9, u.vida / u.max) ? pior : u; const p = L.reduce((x, y) => distXZ(y.pos, u.pos) < distXZ(x.pos, u.pos) ? y : x); return distXZ(p.pos, u.pos) < 14 ? p : u;
 }
-// ----- névoa: um leque de frio que machuca sem parar e vai deixando os inimigos lentos -----
+// ----- névoa: um leque de frio que machuca sem parar, deixa os inimigos lentos e cura os aliados que ela toca -----
 const frioDe = e => e.frioT > G.t - 1.2 ? e.frioL || 0 : 0;
 function esfria(e, k) { e.frioL = Math.min(1, frioDe(e) + (e.tipo === 'vilao' ? k * .5 : k)); e.frioT = G.t; poe(e, 'slow', .6, e.tipo === 'vilao' ? .15 + .2 * e.frioL : .25 + .35 * e.frioL, 'lila'); }
+const CURA_NEV = 3; // por toque; são uns 9 toques por segundo
 function nevoa(u) {
   u.nevT = G.t + .28; u.poseArma = 'duas'; depois(.3, () => { if (G.t >= u.nevT && u.poseArma === 'duas') u.poseArma = null; }); const a = centro(u).add(v3(0, .28, 0)).addScaledVector(frente(u), .55), d = dirMira(u, a), n = QL > 1 ? 7 : QL ? 5 : 3, s = v3(d.z, 0, -d.x).normalize();
   for (let i = 0; i < n; i++) { const v = rnd(8, 19), l = rnd(-.46, .46), k = i % 3, p = a.clone().addScaledVector(d, rnd(0, 4.5) * (i % 2)); FX.emite(FX.fumo, p, (d.x + s.x * l) * v, d.y * v + rnd(-.5, 1.7), (d.z + s.z * l) * v, C(k ? pick(['#2b8cff', '#46a6ff', '#1f78ff']) : '#8fd4ff'), rnd(1, 1.7), rnd(.8, 1.25), { ar: 1.1, cresce: 2.4, a: k ? .9 : .7 }); }
   for (let i = 0; i < n; i++) { const v = rnd(10, 20), l = rnd(-.42, .42); FX.emite(FX.brilho, a, (d.x + s.x * l) * v, d.y * v + rnd(-1, 2), (d.z + s.z * l) * v, C(pick(['#3fa4ff', '#7fd0ff', '#1f7dff'])), rnd(.12, .34), rnd(.45, .8), { ar: 1, a: 1 }); }
   if (!(u.nevL > G.t)) { u.nevL = G.t + .3; FX.luz(a.clone().addScaledVector(d, 3), '#2f93ff', 5, .4); }
   if (!(u.nevS > G.t)) { u.nevS = G.t + .34; Som.toca('vento', .7); if (Math.random() < .4) Som.toca('gelo', .3); }
-  const o = centro(u), h = v3(d.x, 0, d.z).normalize(); comCX(Object.assign({}, CX, { p: 'lon' }), () => { for (const e of inimigos(u)) { const v = e.pos.clone().sub(u.pos).setY(0), L = v.length(); if (L - e.r > 9 || Math.abs(centro(e).y - o.y - d.y * L) > 2.4 + e.alt * .3 || L > e.r + 1 && v.dot(h) / L < .86) continue; if (dano(e, 5, u, { o }) > 0 || e.reflete > 0) esfria(e, .04); } });
+  const o = centro(u), h = v3(d.x, 0, d.z).normalize(), toca = e => { const v = e.pos.clone().sub(u.pos).setY(0), L = v.length(); return !(L - e.r > 9 || Math.abs(centro(e).y - o.y - d.y * L) > 2.4 + e.alt * .3 || L > e.r + 1 && v.dot(h) / L < .86); };
+  for (const a of aliados(u)) if (a !== u && toca(a)) { a.nevC = (a.nevC || 0) + (cura(a, CURA_NEV, u) || 0); if (a.nevC > 12 && !(a.nevN > G.t)) { if (u === G.ctrl || a === G.ctrl) numero(centro(a), '+' + Math.round(a.nevC), '#6dffb0'); a.nevC = 0; a.nevN = G.t + .8; } } // cada toque cura pouco: o número aparece somado
+  comCX(Object.assign({}, CX, { p: 'lon' }), () => { for (const e of inimigos(u)) { if (!toca(e)) continue; if (dano(e, 5, u, { o }) > 0 || e.reflete > 0) esfria(e, .04); } });
 }
 // ----- diamante: o corpo dela vira pedra lapidada e os golpes são de perto -----
 let _dia = null; const matDiamante = () => { if (_dia) return _dia; _dia = new THREE.MeshStandardMaterial({ color: C('#4aa6ec'), emissive: C('#0c4a94'), emissiveIntensity: .22, roughness: .1, metalness: .45, skinning: true, envMapIntensity: 1.5 }); // as faces retas saem da própria luz, sem mudar o modelo
@@ -91,7 +94,7 @@ function aureola(u) {
 }
 H.lila = {
   nome: 'Lila', papel: 'Suporte', cor: '#6fd0ff', desc: 'Mutante do gelo e namorada do Max. Calma, provoca todo mundo e congela qualquer discussão.', alc: 3.9, mun: { max: 60, rec: 1.5, reg: 4, n: 'Frio' },
-  atk: { n: 'Névoa congelante', custo: 1, d: 'Segure para soltar uma névoa grande que fere sem parar. Quanto mais tempo dentro dela, mais lento o inimigo fica.', cd: .11, usa(u) {
+  atk: { n: 'Névoa congelante', custo: 1, d: 'Segure para soltar uma névoa grande que fere os inimigos e cura os aliados sem parar. Quanto mais tempo dentro dela, mais lento o inimigo fica.', cd: .11, usa(u) {
     if (!(u.diam > G.t)) return nevoa(u); u.cd.a = .34; combo(u, [{ a: 'socoD', fn: socoDia(3, 27, 2) }, { a: 'socoE', fn: socoDia(3, 27, 2) }, { a: 'giro', d: .42, at: .14, fn: v => { socoDia(3.6, 46, 9, 1)(v); estilhaca(centro(v).add(frente(v, 1.3)), QL ? 7 : 3); Som.toca('gelo', .7); } }]); } },
   e: { n: 'Pista de gelo', d: 'O aliado na mira ganha uma pista de gelo por 6 s: 30% mais rápido e 25% mais dano. Inimigos que pisam no rastro ficam lentos.', cd: 14, usa(u) { anda(u, 'lancaD', .4); pistaGelo(u, amigoLila(u)); } },
   q: { n: 'Forma de diamante', d: 'Vira diamante por 8 s: luta com socos e chutes, causa 50% mais dano e recebe 25% menos.', cd: 24, usa(u) {
