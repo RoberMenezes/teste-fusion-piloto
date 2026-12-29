@@ -34,7 +34,7 @@ const HEROIS3D = { fern: {}, glilda: { cabelo: 1 }, shurick: { rosto: 1 }, garra
 const GLB3D = {}, baixa3d = u => GLB3D[u] || (GLB3D[u] = fetch('modelos3d/' + u + '.glb').then(r => { if (!r.ok) throw Error('sem modelo'); return r.arrayBuffer(); }).then(leGlb).catch(e => { delete GLB3D[u]; throw e; }));
 // as animações gravadas ficam no arquivo do Fern e servem para todos
 async function carrega3d(id, n) { // a Baixa usa uma versão leve; Média e Alta usam a detalhada
-  const H3 = HEROIS3D[id], P = 'modelos3d/' + id, B = 'modelos3d/' + (H3.corpo || id), alta = n > 0, sf = alta ? '-alta' : '-leve', k = id + sf; if (H3.soCorpo) return; // corpo que só empresta a forma
+  const H3 = HEROIS3D[id], P = 'modelos3d/' + id, B = 'modelos3d/' + (H3.corpo || id), alta = n > 0, sf = alta ? '-alta' : '-leve', k = id + sf; if (H3.bicho) return carregaBicho(id, alta); if (H3.soCorpo) return; // corpo que só empresta a forma
   if (!M3D[k]) { const [b, mv, cor, olho, rel, cabelo, rosto, mascara] = await Promise.all([baixa3d((H3.corpo || id) + (H3.grupo ? '-leve' : sf)), baixa3d(alta && !H3.grupo ? 'fern-alta' : 'fern-leve'), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), H3.semOlho ? null : leImagem((H3.olho ? 'modelos3d/reverso' : B) + '-olho.png', 1), alta ? leImagem((H3.relevo || P) + '-relevo.jpg') : null, H3.cabelo ? leImagem(P + '-cabelo.jpg', 1) : null, H3.rosto ? leImagem((H3.rosto === 2 ? P : B) + '-rosto.jpg', 1) : null, H3.mascara ? leImagem(P + '-mascara.jpg', 1) : null]); M3D[k] = preparaCorpo(b, { cor, olho, rel, cabelo, rosto, mascara }, mv); }
   M3D[id] = M3D[k];
 }

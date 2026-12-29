@@ -145,6 +145,26 @@ const PELE = { clara: '#e8bd9d', media: '#d9a17a', palida: '#eedccf', negra: '#6
 
 // ===== Heróis =====
 const CORES_EL = { trovao: '#ff2a2a', fogo: '#ff7a1a', solar: '#ffb52e', planta: '#4fce3a', gelo: '#7fdcff', vento: '#8fb8ff', terra: '#b5793a' };
+// lança-mísseis de ombro do Arauto: sete tubos em volta de um centro, cada um com o seu míssil para fora
+// duas versões para o Rober escolher: a discreta é a padrão; ?lanca=forte no endereço mostra a outra
+const LANCA_FORTE = /[?&]lanca=forte/.test(location.search);
+function lancaMisseis(m, x, y, z, s) {
+  const F = LANCA_FORTE, K = F ? 1 : .8, sai = F ? 0 : -.030;
+  const ac = T('#565a64', .38, .8), pr = T('#17171b', .4, .7), corpo = F ? T('#d6d8de', .35, .25) : T('#83868e', .45, .4), ponta = F ? T('#ff4a14', .35, .1, .35) : T('#8c2f1f', .5, .15), faixa = F ? T('#9a45ee', .3, 0, 1.1) : T('#6d2fa8', .45, 0, .3), bocal = T('#2b2c31', .35, .9), fogo = F ? T('#b56bff', .3, 0, 1.4) : T('#3a2358', .5, 0, .2);
+  const G = new THREE.Matrix4().makeRotationX(F ? -.16 : -.10).scale(v3(K, K, K)).setPosition(x, F ? y : y - .030, z), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(F ? -.16 : -.10, 0, 0)), tam = e => typeof e === 'number' ? e * K : e.map(v => v * K), deita = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)));
+  const p = (a, b, c) => v3(a, b, c).applyMatrix4(G).toArray(), eixo = (g, t, a, b, c, e) => m.add(g, t, { p: p(a, b, c), q: deita, s: tam(e) }), reto = (t, a, b, c, e) => m.add(caixa(), t, { p: p(a, b, c), q, s: tam(e) });
+  eixo(cil(6), pr, 0, 0, -.02, [.088, .25, .088]); for (const c of [-.125, .075]) eixo(cil(6), ac, 0, 0, c, [.121, .032, .121]);
+  for (let i = 0; i < 7; i++) {
+    const g = Math.PI / 2 + i * Math.PI / 3, R = i === 6 ? 0 : .070, a = Math.cos(g) * R, b = Math.sin(g) * R;
+    eixo(cil(10), ac, a, b, -.015, [.0335, .29, .0335]); eixo(cil(10), pr, a, b, .1295, [.0305, .004, .0305]);
+    eixo(loft([[-.02, .0225, .0225], [.034, .0225, .0225]], { nu: 10, nv: 1 }), corpo, a, b, .13 + sai, 1); eixo(cil(10), faixa, a, b, .150 + sai * .4, [.0236, .009, .0236]);
+    eixo(loft([[0, .0232, .0232], [.022, .0195, .0195], [.044, .0115, .0115], [.058, .002, .002]], { nu: 10, nv: 6 }), ponta, a, b, .163 + sai, 1);
+    if (F) for (let k = 0; k < 2; k++) m.add(caixa(), corpo, { p: p(a, b, -.182), q: q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 4 + k * Math.PI / 2))), s: [.058, .005, .034] });
+    eixo(cil(8), bocal, a, b, F ? -.185 : -.165, [.0165, .05, .0165]); eixo(cil(8), fogo, a, b, F ? -.2115 : -.1915, [.0105, .004, .0105]);
+  }
+  reto(pr, 0, -.125, -.02, [.07, .07, .13]); reto(ac, -s * .06, -.145, -.02, [.13, .03, .10]); // suporte preso no ombro
+  reto(pr, 0, .120, -.03, [.030, .030, .10]); eixo(cil(10), faixa, 0, .121, .023, [.0095, .006, .0095]); // mira em cima
+}
 const MODELO = {
   reverso() { // Mega Fire Reverso: roupa verde, V branco em zigue-zague na gola e cabelo branco arrepiado
     const v = T('#1f7a3a', .7), v2 = T('#17592b', .75), b = T('#f1efe9', .6);
@@ -446,7 +466,7 @@ const MODELO = {
       rosto: { iris: '#a53dff', brilhoOlho: 1.3, sobr: '#161214', inc: .32, boca: 'sorriso', marcas: (x, y, z) => z > .03 && Math.abs(y - .1) < .13 ? T('#2b2024', .6) : null }, cabelo: { cor: '#17131a', cor2: '#7b2bd0', brilho2: .7, curto: .06, n: 230, comp: .1, larg: .021, esp: .55, dir: [-.3, .3, -.7], queda: .5, franja: 8, lado: -.2, var: .7, onde: (d, R) => R() < .28 },
       extra: (M, r) => {
         for (let i = 0; i < 7; i++) { const a = lerp(-1.1, 1.1, i / 6) + Math.PI / 2; M.quadril.add(loft([[-.05, .017, .017], [.02, .017, .017], [.05, .004, .004]], { nu: 10, nv: 6 }), ou, { p: [Math.cos(a) * .2, .02, Math.sin(a) * .155] }); }
-        for (const s of [-1, 1]) { M.tronco.add(caixa(), T('#3c3e44', .45, .7), { p: [s * .3, .57, -.05], s: [.21, .2, .3] }); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) M.tronco.add(cil(10), (i + j) % 3 ? T('#0c0c0e', .6) : T('#9a45ee', .3, 0, 1.4), { p: [s * .3 + (i - 1.5) * .048, .57 + (j - 1.5) * .046, .102], s: [.019, .014, .019], r: [Math.PI / 2, 0, 0] }); M.tronco.add(caixa(), pr, { p: [s * .2, .47, -.04], s: [.1, .05, .1] }); }
+        for (const s of [-1, 1]) lancaMisseis(M.tronco, s * .3, .57, -.05, s);
         M.tronco.add(caixa(), T('#6b3a20', .5), { p: [-.12, .5, -.2], s: [.05, .8, .06], r: [0, 0, .5] }); M.tronco.add(cil(10), pr, { p: [-.3, .85, -.2], s: [.018, .4, .018], r: [0, 0, .5] });
         r.novoProp('armaD', 'bD', m => arma(m, .42)); r.novoProp('armaE', 'bE', m => arma(m, .24));
       }
