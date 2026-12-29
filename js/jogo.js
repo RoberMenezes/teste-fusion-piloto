@@ -5,7 +5,7 @@ const J = { modo: 'carga', eq: [], teclas: {}, camY: Math.PI, camP: -.08, sens: 
 Object.defineProperty(G, 'equipe', { get: () => J.eq });
 const tela = $('#tela'), R = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' });
 R.toneMapping = THREE.NoToneMapping; R.outputEncoding = THREE.LinearEncoding; R.shadowMap.enabled = true; R.shadowMap.type = QL > 1 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; R.info.autoReset = true; if (CELULAR) R.debug.checkShaderErrors = false;
-const cam = J.cam = new THREE.PerspectiveCamera(62, 1, .08, 900); const nctx = $('#num').getContext('2d');
+ligaSombraLeve(); const cam = J.cam = new THREE.PerspectiveCamera(62, 1, .08, 900); const nctx = $('#num').getContext('2d');
 let cena = null, comp = null, sol = null, hemi = null, bloom = null, final = null;
 const pmrem = new THREE.PMREMGenerator(R);
 { // desenha uma vez a imagem de ruído usada por cenários e personagens
@@ -84,19 +84,19 @@ function espera(fn) { $('#carga').hidden = false; requestAnimationFrame(() => se
 const PRONTOS = new WeakSet(); function guardaProntos() { const P = R.info.programs; for (let i = P.length - 1; i >= 0 && !PRONTOS.has(P[i]); i--) { PRONTOS.add(P[i]); P[i].usedTimes++; } }
 // Ensaio geral atrás da tela de carga: desenha uma vez soldados, poderes, avisos e o que estiver escondido, para nada disso travar a luta na estreia
 function ensaiaFase() {
-  if (!cena || cena.userData.menu || !comp || !FX.brilho) return; const g = new THREE.Group(), n0 = FX.itens.length, volta = [], vis = [], S = comp.passes[0].scene, o0 = v3(0, 0, 0), au = R.shadowMap.autoUpdate, bx = geo('aq', () => new THREE.BoxGeometry(.1, .1, .1)), cor = geo('aqc', () => { const b = new THREE.BoxGeometry(.1, .1, .1); b.setAttribute('color', new THREE.BufferAttribute(new Float32Array(b.attributes.position.count * 3).fill(1), 3)); return b; });
+  if (!cena || cena.userData.menu || !comp || !FX.brilho) return; const solto = [], g = new THREE.Group(), n0 = FX.itens.length, volta = [], vis = [], S = comp.passes[0].scene, o0 = v3(0, 0, 0), au = R.shadowMap.autoUpdate, bx = geo('aq', () => new THREE.BoxGeometry(.1, .1, .1)), cor = geo('aqc', () => { const b = new THREE.BoxGeometry(.1, .1, .1); b.setAttribute('color', new THREE.BufferAttribute(new Float32Array(b.attributes.position.count * 3).fill(1), 3)); return b; });
   try {
     for (const u of G.her) if (u.id === 'megafire' || u.id === 'reverso') { const e0 = u.el, L = []; for (const el of ORDEM_EL) if (el !== e0) { u.el = el; L.push(rigEl(u)); } u.el = e0; L.forEach(solta); } // as sete formas já montadas: a troca de elemento não para o jogo
     for (const k in RESERVA) for (const r of RESERVA[k]) if (r.g && !r.g.parent) { vis.push([r.g, r.g.visible]); r.g.visible = true; g.add(r.g); }
     for (const ad of [true, false]) { g.add(new THREE.Mesh(bx, FX.mat('#ffffff', 1, .5, ad))); const m = FX.mat('#ffffff', 1, .5, ad); m.vertexColors = true; g.add(new THREE.Mesh(cor, m)); }
-    g.add(new THREE.Mesh(bx, MATP.aqt || (MATP.aqt = new THREE.MeshStandardMaterial({ transparent: true, opacity: .3, depthWrite: false }))), new THREE.Mesh(bx, matS('#888888')), new THREE.Mesh(bx, matP('#ffffff', 1))); cena.add(g);
+    g.add(new THREE.Mesh(bx, MATP.aqt || (MATP.aqt = new THREE.MeshStandardMaterial({ transparent: true, opacity: .3, depthWrite: false }))), new THREE.Mesh(bx, matS('#888888')), new THREE.Mesh(bx, matP('#ffffff', 1))); solto.push(...ensaiaLila(g)); cena.add(g); preparaLeveza();
     const f = { pos: o0, yaw: 0 }; FX.marca(o0, 1, 1); FX.redemoinho(f, '#ffffff', 1, 1, 1); FX.anel(o0, '#ffffff'); FX.raio(o0, v3(0, 1, 1), '#ffffff');
     const L = []; const luz = o => { let q = false; o.traverse(x => { if (x.isLight) q = true; }); return q; };
     for (const s of new Set([cena, S])) s.traverse(o => { if (!o.isLight && !o.visible && !luz(o)) { vis.push([o, false]); o.visible = true; } if (o.frustumCulled && !o.isLight) { L.push(o); o.frustumCulled = false; } }); volta.push(...L);
     R.shadowMap.autoUpdate = true; cam.updateMatrixWorld(); const so = sol && !sol.castShadow; if (so) { comp.render(); sol.castShadow = true; } /* a abertura apaga a sombra do sol e a luta acende: prepara os dois jeitos */ for (const s of new Set([cena, S])) { comp.passes[0].scene = s; comp.render(); } if (so) sol.castShadow = false;
   } catch (e) { console.error(e); } finally {
     comp.passes[0].scene = S; R.shadowMap.autoUpdate = au; for (const o of volta) o.frustumCulled = true; guardaProntos(); for (const o of FX.itens.splice(n0)) { cena.remove(o.m); if (o.fim) o.fim(); }
-    for (const o of [...g.children]) { g.remove(o); if (o.isMesh && o.material.isMeshBasicMaterial && !Object.values(MATP).includes(o.material)) o.material.dispose(); } cena.remove(g); for (const [o, v] of vis.reverse()) o.visible = v;
+    for (const m of solto) m.dispose(); for (const o of [...g.children]) { g.remove(o); if (o.isMesh && o.material.isMeshBasicMaterial && !Object.values(MATP).includes(o.material)) o.material.dispose(); } cena.remove(g); for (const [o, v] of vis.reverse()) o.visible = v;
   }
 }
 function zeraG() { guardaClk(); FX.limpar(); Object.assign(G, { us: [], her: [], sold: [], vil: null, proj: [], zonas: [], barr: [], fila: [], avisos: [], nums: [], portais: [], escI: 1, lentoT: 0, congT: 0, parado: null, ativo: false, tremor: 0, clarao: null, est: { dano: 0 }, mortes: 0, t: 0, dirDano: null, dlc: null, passoX: null }); document.body.classList.remove('dlc', 'gelo', 'mut'); }

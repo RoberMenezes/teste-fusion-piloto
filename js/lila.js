@@ -113,3 +113,10 @@ const querLila = (u, k, L) => k === 'q' ? L < 5 : k === 'c' ? vivos().some(h => 
 { const f = visual; visual = function (u, dt) { f(u, dt); if (u.frioT > G.t - 1.2 && u.rig && u.rig.mat && !u.rig.leve) { const w = u.rig.mat.userData.flash.value; if (w.w < .05) w.set(.5, .82, 1, .12 + .34 * u.frioL); } }; } // o inimigo vai ficando azul
 { const f = dano; dano = function (alvo, v, de, o) { const r = f(alvo, v, de, o); // carta do Max em quem está bem congelado: o gelo explode em rosa e azul
   if (r > 0 && de && de.id === 'max' && !(alvo.cbML > G.t) && frioDe(alvo) > .7) { alvo.cbML = G.t + 1.5; const c = centro(alvo); depois(.08, () => { FX.explosao(c, '#ff5fae', 2.2); FX.anel(c, '#7fdcff', 3.4, .4, c.y); estilhaca(c, QL ? 12 : 5, 1.2); Som.toca('expl', .6); area(v3(c.x, 0, c.z), 3.2, 60, de, { semBarr: 1, emp: 5 }); }); } return r; }; }
+// ----- os materiais dela e da DLC 3 são preparados atrás da tela de carga, para nenhum poder travar a luta na primeira vez -----
+function ensaiaLila(g) { // devolve os materiais de uso único, para soltar depois
+  const li = G.her && G.her.find(u => u.id === 'lila' && u.rig && u.rig.pele), solto = [], bx = geo('aq', () => new THREE.BoxGeometry(.1, .1, .1)); const poe1 = (m, inst) => { g.add(new THREE.Mesh(bx, m)); if (inst) { const x = new THREE.InstancedMesh(bx, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); g.add(x); } return m; };
+  if (li) { poe1(matGelo(), 1); solto.push(poe1(matPista())); const s = new THREE.SkinnedMesh(li.rig.pele.geometry, matDiamante()); s.castShadow = s.receiveShadow = true; s.bind(li.rig.pele.skeleton, new THREE.Matrix4()); g.add(s); }
+  if (J.dlc === 3) { poe1(matLima(), 1); const l = new THREE.LineBasicMaterial({ transparent: true, opacity: .55 }); solto.push(poe1(matCasca('#ffffff')), l); g.add(new THREE.LineSegments(geo('aqL', () => new THREE.EdgesGeometry(bx)), l)); }
+  return solto;
+}

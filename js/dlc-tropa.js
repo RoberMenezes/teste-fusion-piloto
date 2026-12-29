@@ -53,7 +53,7 @@ function passoTropa(dt) {
   const A = Object.values(TROPAS); if (!A.length) return; const L = G.sold.filter(s => s.tropa && !s.morto && !s.amigo);
   if ((tTropa -= dt) <= 0) { // quem está perto da câmera ganha o corpo completo
     tTropa = .2; const d = cam.getWorldDirection(new THREE.Vector3()), c = cam.position, no = s => { const x = s.pos.x - c.x, z = s.pos.z - c.z, k = Math.hypot(x, z); return k + (x * d.x + z * d.z < -.5 ? 12 : 0) - (s.rig.leve ? 0 : 1.6); }, O = L.filter(s => ASSA[s.sub].cheio && !s.oculto).map(s => [no(s), s]).sort((a, b) => a[0] - b[0]);
-    O.forEach(([, s], i) => { if (i >= pertoN() && !s.rig.leve) trocaCorpo(s, rigLeve()); }); O.forEach(([, s], i) => { if (i < pertoN() && s.rig.leve) trocaCorpo(s, rigInv(ASSA[s.sub].cheio)); });
+    const cabe = (k, i) => i < pertoN() && (i < 6 || k < 13 || J.semLeveza); /* completo: os 6 mais próximos, e até 10 se estiverem mesmo perto */ O.forEach(([k, s], i) => { if (!cabe(k, i) && !s.rig.leve) trocaCorpo(s, rigLeve()); }); O.forEach(([k, s], i) => { if (cabe(k, i) && s.rig.leve) trocaCorpo(s, rigInv(ASSA[s.sub].cheio)); });
   }
   for (const R0 of A) { for (const p of R0.P) for (const m of p) m.count = 0; R0.q = 0; }
   for (const s of L) if (s.rig.leve && !s.oculto) {

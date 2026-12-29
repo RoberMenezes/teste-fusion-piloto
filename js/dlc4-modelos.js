@@ -36,7 +36,8 @@ MODELO.calypso = () => { if (!M3D.calypso) return MODELO.moto(); const r = corpo
 const PELE_MU = T('#4d5a44', .6), PELE_BR = T('#3b4038', .62), GARRA_MU = T('#15170f', .3, .1), DENTE_MU = T('#d9dfb8', .35);
 function curva3d(r, o) { // corpo curvado, braços compridos e mãos grandes: muda os ossos depois do movimento normal
   const f = r.segue, B = r.ossos, id = r.m3d.id, W = THREE.Object3D.prototype, ex = v3(1, 0, 0), p = k => B[id[k]]; for (const l of ['l', 'r']) { p('lowerarm_' + l).position.multiplyScalar(o.braco); p('hand_' + l).position.multiplyScalar(o.ante); p('hand_' + l).scale.setScalar(o.mao); if (o.perna) p('foot_' + l).scale.setScalar(o.perna); } p('Head').scale.setScalar(o.cabeca);
-  const gira = (k, a) => { const b = p(k), q = _q, w = _q2; b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(q); r.g.getWorldQuaternion(_q3); w.setFromAxisAngle(ex, a); const loc = q.clone().invert().multiply(_q3).multiply(w).multiply(_q3.clone().invert()).multiply(q); b.quaternion.premultiply(loc); };
+  const cadeia = k => { const L = []; for (let x = p(k).parent; x && x !== r.g; x = x.parent) L.push(x); return L; }, CAD = {}; // a conta só com os giros dos próprios ossos: mesmo resultado, sem refazer as posições do corpo inteiro
+  const gira = (k, a) => { const q = _q.set(0, 0, 0, 1), w = _q2.setFromAxisAngle(ex, a); for (const x of CAD[k] || (CAD[k] = cadeia(k))) q.premultiply(x.quaternion); w.multiply(q).premultiply(q.conjugate()); p(k).quaternion.premultiply(w); };
   r.segue = (u, dt) => { f(u, dt); gira('spine_01', o.curva * .45); gira('spine_03', o.curva * .55); gira('neck_01', -o.curva * .55); gira('Head', -o.curva * .35); };
 }
 const bocaMonstro = (m, k = 1, pele) => {
