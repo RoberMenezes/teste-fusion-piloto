@@ -8,9 +8,9 @@ HEROIS3D.lila.tarde = lilaLivre() ? 0 : 1; // enquanto está bloqueada, o corpo 
 // ----- letras de "grapixo": CALYPSO em traços altos e pontudos, com escorridos. Usadas na placa, nos muros, na calça e na asa -----
 const LET_GX = { C: [[.9, .1], [.5, -.06], [.08, .22], [.08, .8], [.46, 1.06], [.92, .84]], A: [[.02, 1.08], [.48, -.1], [.96, 1.08], [], [.2, .7], [1.04, .62]], L: [[.16, -.12], [.1, .98], [.9, .9], [.98, .76]], Y: [[.02, -.08], [.46, .46], [1, -.12], [], [.46, .44], [.38, 1.16]], P: [[.14, 1.14], [.12, 0], [.8, .02], [.96, .3], [.72, .56], [.16, .6]], S: [[.94, .06], [.44, -.08], [.1, .24], [.86, .66], [.6, 1.02], [.02, .94]], O: [[.5, -.08], [.06, .36], [.34, 1.04], [.78, .98], [.98, .4], [.5, -.08], [.36, .06]] };
 function grapixo(x, tx, X, Y, W, H, o = {}) { // x: contexto 2D
-  const n = tx.length, w = W / n, e = o.e || H * .17, cor = o.cor || '#a6ff1f', T = [...tx].map((c, i) => { const g = i % 2 ? -.03 : .03, P = [[]]; for (const p of LET_GX[c]) p.length ? P[P.length - 1].push([X + (i + .06 + p[0] * .86) * w, Y + (p[1] + g) * H]) : P.push([]); return P; });
+  const n = tx.length, w = W / n, e = o.e || H * .17, cor = o.cor || '#5f4aff', T = [...tx].map((c, i) => { const g = i % 2 ? -.03 : .03, P = [[]]; for (const p of LET_GX[c]) p.length ? P[P.length - 1].push([X + (i + .06 + p[0] * .86) * w, Y + (p[1] + g) * H]) : P.push([]); return P; });
   const risca = (l, c, dx = 0, dy = 0) => { x.lineWidth = l; x.strokeStyle = c; x.lineJoin = 'miter'; x.miterLimit = 5; x.lineCap = 'butt'; for (const L of T) for (const p of L) { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a + dx, b + dy) : x.moveTo(a + dx, b + dy)); x.stroke(); } };
-  if (o.fundo !== 0) { risca(e * 1.75, o.borda || '#0b1206', e * .18, e * .2); risca(e * 1.5, o.borda || '#0b1206'); } risca(e, cor); if (o.fundo !== 0) risca(e * .28, o.brilho || '#e9ffb8', -e * .2, -e * .18);
+  if (o.fundo !== 0) { risca(e * 1.75, o.borda || '#050a1c', e * .18, e * .2); risca(e * 1.5, o.borda || '#050a1c'); } risca(e, cor); if (o.fundo !== 0) risca(e * .28, o.brilho || '#d6d0ff', -e * .2, -e * .18);
   if (o.pinga !== 0) { x.fillStyle = cor; T.forEach((L, i) => { const p = L[0].reduce((a, b) => b[1] > a[1] ? b : a), l = H * (.14 + ((i * 7919) % 10) / 10 * .3), r = e * .13; for (const [k, d] of [[0, 1], [.6, .55]]) { const a = p[0] - e * .2 + k * e, b = p[1] + e * .2; x.fillRect(a - r, b, r * 2, l * d); x.beginPath(); x.arc(a, b + l * d, r * 1.5, 0, TAU); x.fill(); } }); }
 }
 // ----- menu: o muro com CALYPSO pichado -----
@@ -22,9 +22,9 @@ function muroTijolo(x, W, H, s = 1) { // tijolo escuro e sujo, com reboco caído
   g.putImageData(I, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, W, H);
 }
 function desenhaPlacaM() {
-  const cv = $('#plM'), x = cv.getContext('2d'), W = cv.width, H = cv.height; muroTijolo(x, W, H, 1.3); let q = x.createRadialGradient(W / 2, H * .62, 30, W / 2, H * .62, W * .55); q.addColorStop(0, 'rgba(150,255,30,.20)'); q.addColorStop(1, 'rgba(60,140,0,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H);
-  x.save(); x.translate(W / 2, H / 2); x.rotate(-.018); x.translate(-W / 2, -H / 2); x.shadowColor = 'rgba(150,255,30,.55)'; x.shadowBlur = 34; grapixo(x, 'CALYPSO', W * .07, H * .36, W * .86, H * .43, { e: 25 }); x.restore();
-  q = x.createLinearGradient(0, 0, 0, H * .46); q.addColorStop(0, 'rgba(5,8,3,.9)'); q.addColorStop(1, 'rgba(5,8,3,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H * .46); const m = (e, l, c1, c2) => { const z = x.createLinearGradient(0, 0, 0, H); z.addColorStop(0, c1); z.addColorStop(1, c2); x.strokeStyle = z; x.lineWidth = l; x.strokeRect(e, e, W - e * 2, H - e * 2); }; m(7, 14, '#1a1d16', '#07090a'); m(18, 6, '#8d948a', '#2c312a'); m(23, 2, '#0a0c08', '#7fbf2a');
+  const cv = $('#plM'), x = cv.getContext('2d'), W = cv.width, H = cv.height; muroTijolo(x, W, H, 1.3); let q = x.createRadialGradient(W / 2, H * .62, 30, W / 2, H * .62, W * .55); q.addColorStop(0, 'rgba(95,75,255,.24)'); q.addColorStop(1, 'rgba(40,20,160,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H);
+  x.save(); x.translate(W / 2, H / 2); x.rotate(-.018); x.translate(-W / 2, -H / 2); x.shadowColor = 'rgba(95,75,255,.65)'; x.shadowBlur = 34; grapixo(x, 'CALYPSO', W * .07, H * .36, W * .86, H * .43, { e: 25 }); x.restore();
+  q = x.createLinearGradient(0, 0, 0, H * .46); q.addColorStop(0, 'rgba(3,5,10,.9)'); q.addColorStop(1, 'rgba(3,5,10,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H * .46); const m = (e, l, c1, c2) => { const z = x.createLinearGradient(0, 0, 0, H); z.addColorStop(0, c1); z.addColorStop(1, c2); x.strokeStyle = z; x.lineWidth = l; x.strokeRect(e, e, W - e * 2, H - e * 2); }; m(7, 14, '#14161d', '#07090a'); m(18, 6, '#8a8f98', '#2a2d34'); m(23, 2, '#080a0e', '#5644d8');
 }
 // ===== As três fases =====
 const M_F = [null, { onda: [22, 9, 3], chefe: [24, 12, 5] }, { chefe: [0, 26, 13] }, { chefe: [0, 0, 40] }]; // quantas criaturas de cada tipo: rápida, de longe, brutamontes
