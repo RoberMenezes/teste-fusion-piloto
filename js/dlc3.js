@@ -10,7 +10,7 @@ const outroG = (...f) => (G.her.find(h => !h.caido && h !== G.ctrl && !f.include
 // ----- montagem -----
 function montaGelo(c, sombra, tipos, comLuz) {
   zeraG(); limpaCena(); cena = new THREE.Scene(); G.cenaR = cena; G.fase = 4; G.cena = c; cena.add(c.g); const e = new THREE.Scene(); e.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), c.ceuM.material)); const ch = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#5d8296') })); ch.position.y = -4; e.add(ch); cena.environment = pmrem.fromScene(e, .03).texture; cena.fog = new THREE.Fog(C(c.nevoa[0]), c.nevoa[1], c.nevoa[2]); luzes(c.sol, c.amb, sombra); cena.add(sol.target); FX.iniciar(cena); G.vil = fantasma(); G.nSold = 0; montaComp(); bloom.strength = .32; final.uniforms.ex.value = 1; document.body.classList.add('dlc', 'gelo');
-  const eq = J.eq.filter(i => i !== 'lightblade'); for (const id of [...eq, ...(comLuz ? ['lightblade'] : [])]) G.her.push(novoHeroi(id, v3(), Math.PI));
+  const ex = J.dlc === 3 ? 'lila' : 'lightblade', eq = J.eq.filter(i => i !== ex); for (const id of [...eq, ...(comLuz ? [ex] : [])]) G.her.push(novoHeroi(id, v3(), Math.PI));
   for (const [k, q] of tipos) { const L = []; for (let i = q - (RESERVA[k] || []).length; i > 0; i--) L.push(rigInv(k)); L.forEach(solta); }
   G.aoVencer = () => { }; G.aoMetade = null; G.aoCair = u => { Som.toca('aviso'); if (u && u.hold) { const h = u.hold; if (h.k === 'q' && u.escB) h.h.usa(u, 0); u.hold = null; } if (!vivos().length) depois(1.2, perdeuGelo); };
 }

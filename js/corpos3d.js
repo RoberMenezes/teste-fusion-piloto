@@ -4,7 +4,7 @@
 // tarde: carregado depois que o menu abre (vilões, chefes das DLCs e formas do Reverso). corpo: usa o corpo e o rosto de outro.
 const ELS3D = ['fogo', 'trovao', 'solar', 'planta', 'gelo', 'vento', 'terra'];
 for (const id of ['cientista', 'lang', 'viraka', 'felix']) HEROIS3D[id] = { rosto: 1 };
-Object.assign(HEROIS3D, { lix: {}, hyneon: {}, clock: { semOlho: 1 }, megafire: { rosto: 1, soCorpo: 1 }, reverso: { rosto: 1, corpo: 'megafire', olho: 1 }, lightblade: { rosto: 1 } });
+Object.assign(HEROIS3D, { lix: {}, hyneon: {}, clock: { semOlho: 1 }, megafire: { rosto: 1, soCorpo: 1 }, reverso: { rosto: 1, corpo: 'megafire', olho: 1 }, lightblade: { rosto: 1 }, lila: {} });
 for (const el of ELS3D) HEROIS3D['megafire-' + el] = { rosto: 1, corpo: 'megafire', tarde: el === 'fogo' ? 0 : 1 };
 HEROIS3D.void = { rosto: 1 }; // aparece já no menu
 for (const id of ['fera', 'neal', 'zuckie', 'arauto', 'espectro', 'imperador', 'gelc']) HEROIS3D[id] = { rosto: 1, tarde: 1 };

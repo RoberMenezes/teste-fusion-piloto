@@ -3,7 +3,7 @@
 // O endereço da campanha é calculado a partir do nick e do PIN. O PIN nunca é enviado nem guardado. Regras de acesso do banco: firestore.rules
 const BANCO = { url: 'https://firestore.googleapis.com/v1/projects/teste-fusion-d67cf/databases/(default)/documents', nome: 'projects/teste-fusion-d67cf/databases/(default)/documents', chave: 'AIzaSyClO8AMJk9sanBhzzBGuT6e8YuAmmMKFP8' };
 const Conta = {
-  CH: ['tfpiloto1', 'tfpiloto_niveis', 'tfpiloto_void', 'tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_clock'], // só progresso; preferências de imagem e som são do aparelho
+  CH: ['tfpiloto1', 'tfpiloto_niveis', 'tfpiloto_void', 'tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_dlc3', 'tfpiloto_clock'], // só progresso; preferências de imagem e som são do aparelho
   eu: null, est: '', indo: null, ultT: 0, ultB: 0, ultFoto: '',
   le(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   poe(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
@@ -17,7 +17,7 @@ const Conta = {
     const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), Z = JSON.parse(base || '{}'), R = Object.assign({}, B), ob = t => { try { return JSON.parse(t) || {}; } catch (e) { return {}; } };
     const h = (base && A.tfpiloto1 === Z.tfpiloto1 ? B : base && B.tfpiloto1 === Z.tfpiloto1 ? A : aNovo ? A : B).tfpiloto1; if (h) R.tfpiloto1 = h; else delete R.tfpiloto1;
     if (A.tfpiloto_void) R.tfpiloto_void = A.tfpiloto_void; if (+A.tfpiloto_clock > (+B.tfpiloto_clock || 0)) R.tfpiloto_clock = A.tfpiloto_clock;
-    for (const k of ['tfpiloto_dlc', 'tfpiloto_dlc2']) if (A[k]) { const x = ob(A[k]), y = ob(B[k]); if (!B[k] || (+x.z || 0) * 10 + (+x.f || 0) > (+y.z || 0) * 10 + (+y.f || 0)) R[k] = A[k]; }
+    for (const k of ['tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_dlc3']) if (A[k]) { const x = ob(A[k]), y = ob(B[k]); if (!B[k] || (+x.z || 0) * 10 + (+x.f || 0) > (+y.z || 0) * 10 + (+y.f || 0)) R[k] = A[k]; }
     const x = ob(A.tfpiloto_niveis), y = ob(B.tfpiloto_niveis); for (const i in x) if (!y[i] || (+x[i].xp || 0) > (+y[i].xp || 0) || aNovo && (+x[i].xp || 0) === (+y[i].xp || 0)) y[i] = x[i]; if (Object.keys(y).length) R.tfpiloto_niveis = JSON.stringify(y);
     return JSON.stringify(R);
   },
@@ -88,7 +88,7 @@ const Conta = {
   },
   pergunta() {
     const o = JSON.parse(this.original() || '{}'), s = this.ob(o.tfpiloto1), n = this.ob(o.tfpiloto_niveis), eq = (s.e || []).map(i => H[i] ? H[i].nome : i).join(', '), L = Object.keys(n).filter(i => H[i] && n[i].xp >= XP_NV).sort((a, b) => n[b].xp - n[a].xp), p = salvo(), t = [];
-    t.push(s.e ? `Campanha na fase ${s.f + 1}, com ${eq}.` : 'Nenhuma campanha da história em andamento.'); if (L.length) t.push(`Níveis: ${L.slice(0, 3).map(i => `${H[i].nome} ${Math.min(NV_MAX, 1 + Math.floor(n[i].xp / XP_NV))}`).join(', ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.`); if (o.tfpiloto_void || o.tfpiloto_dlc || o.tfpiloto_dlc2) t.push('As DLCs que você abriu vêm junto.');
+    t.push(s.e ? `Campanha na fase ${s.f + 1}, com ${eq}.` : 'Nenhuma campanha da história em andamento.'); if (L.length) t.push(`Níveis: ${L.slice(0, 3).map(i => `${H[i].nome} ${Math.min(NV_MAX, 1 + Math.floor(n[i].xp / XP_NV))}`).join(', ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.`); if (o.tfpiloto_void || o.tfpiloto_dlc || o.tfpiloto_dlc2 || o.tfpiloto_dlc3) t.push('As DLCs que você abriu vêm junto.');
     $('#tP').textContent = t.join(' '); $('#tA').textContent = (s.e && p ? `Ela substitui a campanha deste jogo, que está na fase ${p.f + 1}. ` : '') + 'Em cada herói fica o maior nível. O jogo antigo não muda.'; $('#traz').hidden = false; $('#tSim').focus();
   },
   traz1() {

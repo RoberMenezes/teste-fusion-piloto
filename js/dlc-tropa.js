@@ -16,7 +16,7 @@ function enxuga(g, cel) { // junta vértices vizinhos: o mesmo corpo com poucos 
   return { V, I };
 }
 function assaTropa(tp = 'imperio') { // prepara as poses uma única vez
-  if (TROPAS[tp]) return TROPAS[tp]; const K = ASSA[tp], N = K.n || 200; if (K.bicho) return TROPAS[tp] = K.bicho(N); const d = DET; DET = .3; const r = K.forja(); DET = d; r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0);
+  if (TROPAS[tp]) return TROPAS[tp]; const K = ASSA[tp], N = K.n || 200; if (K.bicho) return TROPAS[tp] = K.bicho(K.n || 200); const d = DET; DET = .3; const r = K.forja(); DET = d; r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0);
   const pe = r.pele, A = pe.geometry.attributes, corpo = enxuga(pe.geometry, .07), esc = r.prop.escudo, es = esc ? enxuga(esc.geometry, .09) : null, mat = matCorpo(), P = [];
   const fixa = (S, mt) => { const g = new THREE.BufferGeometry(), n = S.V.length, p = new Float32Array(n * 3), o = new Float32Array(n * 3), c = new Float32Array(n * 3), m = new Float32Array(n * 3), v = v3(), w = v3(); S.V.forEach((q, i) => { mt(q, v, w); v.toArray(p, i * 3); w.normalize().toArray(o, i * 3); c.set(q.c, i * 3); m.set(q.m, i * 3); }); for (const [k, a] of [['position', p], ['normal', o], ['color', c], ['mat', m]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); g.setIndex(S.I); return g; };
   const instala = g => { const im = new THREE.InstancedMesh(g, mat, N); im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; return im; };
@@ -29,7 +29,7 @@ function assaTropa(tp = 'imperio') { // prepara as poses uma única vez
   const g = new THREE.Group(); for (const p of P) g.add(...p); g.add(sombra); return TROPAS[tp] = { g, P, sombra, mat, tp, tri: [corpo.I.length / 3, es ? es.I.length / 3 : 0] };
 }
 function rigLeve() { const v = RESERVA._leve; if (v && v.length) { const r = v.pop(); r.prop.escudo.visible = true; return r; } return { g: new THREE.Group(), J: {}, prop: { escudo: { visible: true } }, mat: { userData: { flash: { value: new THREE.Vector4() } } }, esc: 1.06, tipo: 'h', leve: 1, reserva: '_leve' }; }
-const trocaCorpo = (s, r) => { poeRig(s, r); if (r.prop.escudo) r.prop.escudo.visible = s.escF > 0; if (!r.leve) visual(s, .016); };
+const trocaCorpo = (s, r) => { poeRig(s, r); if (ASSA[s.sub] && ASSA[s.sub].alt) s.alt = ASSA[s.sub].alt; if (r.prop.escudo) r.prop.escudo.visible = s.escF > 0; if (!r.leve) visual(s, .016); };
 let LUGARES = null;
 function lugares() { // a formação: fileiras atrás do Imperador
   if (LUGARES) return LUGARES; const L = []; for (let z = -8.5; L.length < TROPA_N; z -= 1.22) for (let i = 0; i < 27 && L.length < TROPA_N; i++) { const x = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.22; if (Math.hypot(x, z) > RAIO_A - 1.2 || Math.hypot(Math.abs(x) - 17, z + 12) < 1.7) continue; L.push(v3(x + rnd(-.12, .12), 0, z + rnd(-.12, .12))); } return LUGARES = L;
@@ -59,7 +59,7 @@ function passoTropa(dt) {
   for (const s of L) if (s.rig.leve && !s.oculto) {
     const R0 = TROPAS[s.sub]; if (!R0) continue; const v = Math.hypot(s.vel.x, s.vel.z); s.fas = (s.fas || 0) + dt * (4.7 + v * (R0.passada || .87)); if (s.an && (s.an.t += dt) >= s.an.d) s.an = null;
     const k = s.an ? (s.an.k === 'lancaD' ? 13 : 10) + Math.min(2, s.an.t / s.an.d * 3 | 0) : s.poseArma === 'arco' ? 11 : v > .6 ? (s.fas / TAU % 1) * 8 | 0 : Math.sin(s.fas * .4) > 0 ? 8 : 9, P = R0.P[k];
-    _tM.compose(s.pos, _tQ.setFromAxisAngle(_tY, s.yawV === undefined ? s.yaw : s.yawV), _tE); const f = s.pisca || 0; _tC.setRGB(1 + f * 2.2, 1 + f * .5, 1 + f * .4); const i = P[0].count++; P[0].setMatrixAt(i, _tM); P[0].setColorAt(i, _tC); if (s.escF > 0 && P[1]) { const j = P[1].count++; P[1].setMatrixAt(j, _tM); P[1].setColorAt(j, _tC); }
+    _tM.compose(s.pos, _tQ.setFromAxisAngle(_tY, s.yawV === undefined ? s.yaw : s.yawV), _tE); const f = s.pisca || 0; s.sub[0] === 'm' ? _tC.setRGB(1 + f * .9, 1 + f * 1.1, 1 + f * .7) : _tC.setRGB(1 + f * 2.2, 1 + f * .5, 1 + f * .4); const i = P[0].count++; P[0].setMatrixAt(i, _tM); P[0].setColorAt(i, _tC); if (s.escF > 0 && P[1]) { const j = P[1].count++; P[1].setMatrixAt(j, _tM); P[1].setColorAt(j, _tC); }
     _tM.makeTranslation(s.pos.x, s.pos.y > 1 && s.apoiado ? s.pos.y + .04 : .055, s.pos.z); R0.sombra.setMatrixAt(R0.q++, _tM);
   }
   for (const R0 of A) { R0.sombra.count = R0.q; R0.sombra.visible = R0.q > 0; R0.sombra.instanceMatrix.needsUpdate = true; for (const p of R0.P) for (const m of p) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } }
@@ -75,7 +75,7 @@ function marchaTropa(L, t, dur) { // entram correndo pelos portões e param em f
 // reforços: D.fila = quantos ainda faltam entrar. Devolve quantos inimigos restam (em cena + fila)
 function reforca(D, dt, cria, entra) {
   const v = contaE(); if (!(D.fila > 0)) return v; const E = D.espera || (D.espera = []);
-  while (E.length < Math.min(D.fila, CENA_N - v)) E.push(rnd(.8, 1.4));
+  while (E.length < Math.min(D.fila, (D.cena || CENA_N) - v)) E.push(rnd(.8, 1.4));
   for (let i = E.length - 1; i >= 0; i--) if ((E[i] -= dt) <= 0) { E.splice(i, 1); D.fila--; const s = cria(); s.forte = FORTE_T; const p = entra(s); s.pos.copy(p); s.yaw = s.yawV = Math.atan2(-p.x, -p.z); }
   return contaE() + D.fila;
 }

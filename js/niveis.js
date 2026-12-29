@@ -9,8 +9,8 @@ const nvDe = id => Math.min(NV_MAX, 1 + Math.floor(nvDo(id).xp / XP_NV));
 const ptsNv = (id, n) => Math.floor(arvore(id).reduce((s, q) => s + q.max, 0) * (Math.min(n, NV_ARV) - 1) / (NV_ARV - 1));
 // depois da árvore completa, cada nível dá 2% de dano, cura e vida
 const extraNv = n => .02 * Math.max(0, n - NV_ARV);
-const comArvore = () => [...ORDEM, 'clock', 'reverso', 'lightblade'];
-const heroisArv = () => [...ORDEM, ...(clkLivre() ? ['clock'] : []), ...(revLivre() ? ['reverso'] : []), ...(lbLivre() ? ['lightblade'] : [])];
+const comArvore = () => [...ORDEM, 'clock', 'reverso', 'lightblade', 'lila'];
+const heroisArv = () => [...ORDEM, ...(clkLivre() ? ['clock'] : []), ...(revLivre() ? ['reverso'] : []), ...(lbLivre() ? ['lightblade'] : []), ...(lilaLivre() ? ['lila'] : [])];
 
 const ICO = {
   mun: '<path d="M4 21V9c0-3 1-5 2.500-6.500C8 4 9 6 9 9v12zM4 17h5M15 21V9c0-3 1-5 2.500-6.500C19 4 20 6 20 9v12zM15 17h5"/>',
@@ -56,6 +56,7 @@ const PODER = {
   lix: { e: ['dano area', 'Ferida dimensional', 'marca'], q: ['dano', 'Escudo dimensional', 'time'], c: ['mais', 'Pedras pesadas', 'slow', [4, 'pedra', 'pedras']], x: ['mais', 'Meteoros gigantes', 'dano area', [2, 'meteoro', 'meteoros']] },
   clock: { e: ['area', 'Areia infinita', 'dur'], q: ['cura', 'Segunda chance', 'defesa'], c: ['equipe', 'Tempo é dinheiro', 'carga'], x: ['dano', 'Hora extra', 'time'] },
   lightblade: { e: ['mais', 'Penas em brasa', 'fogo', [1, 'mini fênix', 'mini fênix']], q: ['dano', 'Metal derretido', 'marca'], c: ['dano area', 'Manto de fogo', 'defesa'], x: ['dano', 'Chama da vida', 'cura'] },
+  lila: { e: ['time', 'Vento a favor', 'rapido'], q: ['dano', 'Diamante lapidado', 'marca'], c: ['escudo', 'Gelo que cura', 'cura'], x: ['mais', 'Estacas pesadas', 'marca', [3, 'estaca', 'estacas']] },
   megafire: { fogoe: ['dano'], fogoc: ['dano dur'], trovaoe: ['dano area'], trovaoc: ['dano'], solare: ['dano'], solarc: ['dano fogo'], plantae: ['curap dur'], plantac: ['mais', 0, 0, [1, 'lobo', 'lobos']], geloe: ['dano area'], geloc: ['mais', 0, 0, [1, 'flecha', 'flechas']], ventoe: ['dur'], ventoc: ['dano'], terrae: ['dano area'], terrac: ['dano defesa'] },
   reverso: { fogoe: ['time'], fogoc: ['curap dur'], trovaoe: ['dano area'], trovaoc: ['dano equipe'], solare: ['defesa'], solarc: ['dano'], plantae: ['dano curap'], plantac: ['dano'], geloe: ['dano area'], geloc: ['dano fogo'], ventoe: ['curaeq'], ventoc: ['dano'], terrae: ['curaeq'], terrac: ['dano defesa'] }
 };
