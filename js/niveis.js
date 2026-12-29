@@ -91,7 +91,7 @@ function bonusArv(id) { // soma dos pontos gastos; null para quem não tem árvo
   if (!comArvore().includes(id)) return null; const b = { extra: extraNv(nvDe(id)), fis: 0, lon: 0, vel: 0, mun: 0, mrec: 0, meco: 0, carga: 0, relogio: 0, rec: 0, vida: 0, def: 0, cura: 0, re: 0, rq: 0, rc: 0 }; for (const n of arvore(id)) { const r = rankArv(id, n); if (r) for (const [k, v] of n.f) b[k] = (b[k] || 0) + v * r; } return b;
 }
 const munArv = (u, v) => u.arv && u.arv.mun ? Math.max(v + 1, Math.round(v * (1 + u.arv.mun))) : v, recMun = u => u.arv ? 1 - u.arv.mrec : 1;
-const vidaArv = (u, v) => Math.round(v * (u.arv ? (1 + u.arv.vida) * (1 + u.arv.extra) : 1)), recArv = (u, t, cd) => cd * (u.arv ? 1 - (u.arv['r' + t] || 0) - u.arv.rec : 1);
+const vidaArv = (u, v) => Math.round(v * (u.arv ? (1 + u.arv.vida) * (1 + u.arv.extra) : 1) * (G.pvp || J.pvpS ? PV.vida : 1)), recArv = (u, t, cd) => cd * (u.arv ? 1 - (u.arv['r' + t] || 0) - u.arv.rec : 1);
 const temArv = (u, k, t) => u && u.arv && u.arv[`${k}.${t}`] || 0, maisArv = (u, k) => Math.round(temArv(u, k, 'mais')), durArv = (u, k) => 1 + temArv(u, k, 'dur'), escArv = u => 600 + temArv(u, 'q', 'escudo'), curaArv = de => (1 + de.arv.cura + (CX && CX.u === de ? temArv(de, CX.k, 'curap') : 0)) * (1 + de.arv.extra);
 // de qual poder veio o golpe: e, q, c, x, a (ataque) ou elemento + tecla no Mega Fire
 const chavePoder = (u, t) => def(u).el && (t === 'e' || t === 'c') ? u.el + t : t;
