@@ -33,6 +33,8 @@ let QC = QUALIS[QL];
 // ruído pronto em uma imagem de 256 x 256: consultar é muito mais leve que calcular em cada ponto da tela
 // luz apagada, ou longe demais para chegar naquele ponto, não entra na conta: a imagem é a mesma e a placa trabalha menos
 { const pulaLuz = 'RE_Direct( directLight, geometry, material, reflectedLight );', c = THREE.ShaderChunk.lights_fragment_begin, i = c.indexOf(pulaLuz, c.indexOf('NUM_POINT_LIGHTS > 0')); if (i > 0 && !/[?&]lento/.test(location.search)) THREE.ShaderChunk.lights_fragment_begin = c.slice(0, i) + 'if ( directLight.visible ) ' + c.slice(i); }
+// superfície de costas para o sol já fica escura: não precisa consultar a sombra ali. A imagem é a mesma
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(directionalLightShadow = directionalLightShadows[\s\S]*?)all\( bvec2\( directLight\.visible, receiveShadow \) \)/, '$1( directLight.visible && receiveShadow && dot( geometry.normal, directLight.direction ) > 0. )');
 const TEX_F = { value: null }; // manchas do cenário e do céu já somadas em uma imagem, de -32 a 32: uma consulta no lugar de quatro. As rachaduras seguem na conta, finas demais para a imagem
 const TEX_R = { value: null }; // preenchida em jogo.js, pela placa de vídeo, com a mesma conta de sempre
 
@@ -79,7 +81,7 @@ reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*hemisphereLights[0].s
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if QL>0
 if(largoT>0.){float nC=.5;if(finoT>0.)nC=mix(.5,ns(vOp*170.+9.),finoT);normal=normalize(normal+(vec3(nB,nC,nA)-.5)*.2*vMt.x);}
-if(largoT>0.){float pn=largoT*smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
+float pn=largoT*smoothstep(.56,.72,vMt.x);if(pn>0.){vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
 #endif`)
       .replace('#include <emissivemap_fragment>', `#ifdef USE_MAP
 totalEmissiveRadiance+=diffuseColor.rgb*vMt.z*smoothstep(.55,.9,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))+uFlash.rgb*uFlash.a;
