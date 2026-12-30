@@ -15,8 +15,9 @@ const med = n => new THREE.Vector3(...MEDIA[n].map(v => Math.pow(v / 255, 2)));
 const TI = (id, c, r, m, e) => { const t = T(c, r, m, e); return { c: t.c, r: t.r + id * 2, m: t.m, e: t.e }; }; // o tipo da superfície vai junto com a aspereza
 
 // ----- material: textura real, relevo, sombra de canto e luz das lâmpadas já gravadas, reflexo da sala -----
-const COMUM = `varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT,uF,uC;uniform sampler2D tL;uniform vec4 uL;uniform samplerCube tCube;uniform vec3 bMin,bMax,bPos;
+const COMUM = `varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT,uF,uC,uMo;uniform sampler2D tL;uniform vec4 uL;uniform samplerCube tCube;uniform vec3 bMin,bMax,bPos;
 vec2 gX,gY;
+vec2 gota(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5,h=fract(sin(vec2(dot(i,vec2(127.1,311.7))+s,dot(i,vec2(269.5,183.3))+s))*437.5);float t=fract(uT*1.25+h.x*7.);f-=(h-.5)*.4;float d=length(f)+1e-4;return f/d*smoothstep(.07,0.,abs(d-t*.32))*(1.-t);} // anel que uma gota abre na poça
 vec3 cor(sampler2D t,vec2 u,float k,vec3 m){vec3 c=texture2DGradEXT(t,u*k,gX*k,gY*k).rgb;return c*c/m;}
 vec3 rel(sampler2D t,vec2 u,float k){vec3 r=texture2DGradEXT(t,u*k,gX*k,gY*k).rgb;r.xy=r.xy*2.-1.;return r;}`;
 const OBJ = 'if(vMt.z<.05){vec3 g=cor(tB,uvw,.27,mB);float k=vMt.y>.4?.35:.85;dif*=mix(vec3(1.),g,k);if(vMt.y<.4&&ru>.5){r=rel(tBr,uvw,.27);r.z=ru;r.xy*=1.2;}else{ru=clamp(ru+(1.-min(g.x,1.))*.35,.05,1.);}}';
@@ -44,7 +45,8 @@ const TEMAS = {
 	if(vWn.y>.7&&vWp.y<.05&&vWp.y>-1.&&vMt.z<.01&&ru>.6){ // asfalto, com a pintura gasta por cima
 	  float cl=smoothstep(.1,.2,max(dif.r,dif.g));vec3 t=cor(tA,uvw,.24,mA),g=cor(tB,uvw,.05,mB);r=rel(tAr,uvw,.24);vec2 pq=uvw/vec2(3.4,6.3),pi=floor(pq);pq=abs(fract(pq)-.5);float re=step(.84,h21(pi+4.))*step(max(pq.x,pq.y),.42),rb=re*smoothstep(.405,.42,max(pq.x,pq.y));
 	  vec3 asf=vec3(.030,.031,.035)*t*mix(vec3(1.),g,.7)*(.75+.5*n2(uvw*.31))*mix(1.,.55,re)*(1.-.6*rb);float ga=smoothstep(.42,.72,fbm(uvw*2.3)*.75+(1.-min(t.x,1.4))*.3+.12);
-	  dif=mix(asf,mix(dif*.8*mix(vec3(1.),t,.5),asf,ga),cl);poca=smoothstep(.55,.63,fbm(uvw*.16+3.));ru=mix(clamp(r.z*1.02,.4,1.),.035,poca);r.xy*=1.5*(1.-.96*poca);dif*=1.-.5*poca;
+	  dif=mix(asf,mix(dif*.8*mix(vec3(1.),t,.5),asf,ga),cl);poca=smoothstep(.55-.07*uMo,.63-.05*uMo,fbm(uvw*.16+3.));ru=mix(clamp(r.z*1.02,.4,1.)*(1.-.42*uMo),.035,poca);r.xy*=1.5*(1.-.96*poca);dif*=(1.-.5*poca)*(1.-.22*uMo);
+	  if(uMo>0.&&poca>.05&&length(gX)+length(gY)<.05)r.xy+=(gota(uvw*2.6,0.)+gota(uvw*3.7+4.3,2.))*.30*poca*uMo;
 	  ${ROXO}
 	}else if(vWn.y>.7&&vWp.y<.3&&vWp.y>0.&&vMt.z<.01&&ru>.8){ // calçada
 	  vec2 q=fract(uvw/1.6)-.5;float ju=smoothstep(.478,.492,max(abs(q.x),abs(q.y)));vec3 t=cor(tB,uvw,.22,mB);r=rel(tBr,uvw,.22);dif*=t*(.8+.35*h21(floor(uvw/1.6)))*(1.-.6*ju);float ch=smoothstep(.78,.82,n2(uvw*3.3))*.5;dif*=1.-ch;r.xy=r.xy*1.2+sign(q)*smoothstep(.465,.485,abs(q))*.5;ru=clamp(r.z*.9,.35,1.);
@@ -97,7 +99,7 @@ const TEXS = { 0: { A: 'piso', B: 'concreto' }, 1: { A: 'grama', B: 'lama', C: '
 const BRANCO = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1, THREE.RGBAFormat); BRANCO.needsUpdate = true;
 function matNova(f, forca, rad = 0) {
   carregaTexturas();
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }), U = m.userData.u = { uC: { value: 0 }, tCube: { value: null }, tL: { value: BRANCO }, uL: { value: new THREE.Vector4() }, bMin: { value: v3() }, bMax: { value: v3() }, bPos: { value: v3() }, uF: { value: forca } };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }), U = m.userData.u = { uC: { value: 0 }, tCube: { value: null }, tL: { value: BRANCO }, uL: { value: new THREE.Vector4() }, bMin: { value: v3() }, bMax: { value: v3() }, bPos: { value: v3() }, uF: { value: forca }, uMo: { value: 0 } };
   m.userData.t = { value: 0 }; m.customProgramCacheKey = () => 'nova' + f + rad;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { tR: TEX_R, uT: m.userData.t }); let dec = ''; for (const k in TEXS[f]) { const n = TEXS[f][k]; s.uniforms['t' + k] = { value: TX[n + 'cor'] }; s.uniforms['t' + k + 'r'] = { value: TX[n + 'rel'] }; s.uniforms['m' + k] = { value: med(n) }; dec += `uniform sampler2D t${k},t${k}r;uniform vec3 m${k};`; }

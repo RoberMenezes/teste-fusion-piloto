@@ -36,6 +36,10 @@ let QC = QUALIS[QL];
 const TEX_F = { value: null }; // manchas do cenário e do céu já somadas em uma imagem, de -32 a 32: uma consulta no lugar de quatro. As rachaduras seguem na conta, finas demais para a imagem
 const TEX_R = { value: null }; // preenchida em jogo.js, pela placa de vídeo, com a mesma conta de sempre
 
+// tecido solto: 'pano' diz a quantos metros o ponto está de onde a roupa prende. uPano: inclinação (x, z), abertura e tempo do vento
+const PANO_V = `attribute float pano; uniform vec4 uPano; uniform float uVento;
+void panoOnda(vec3 p,out vec2 d,out float w,out vec3 g){d=normalize(p.xz-vec2(0.,-.03)+vec2(1e-4));float a=atan(d.x,d.y),f1=a*4.+p.y*7.+uPano.w,f2=a*7.-p.y*4.+uPano.w*1.7;float A=uVento*pano;w=A*(sin(f1)+.5*sin(f2));float da=A*(4.*cos(f1)+3.5*cos(f2))*3.2,dy=A*(7.*cos(f1)-2.*cos(f2));g=vec3(d.y,0.,-d.x)*da+vec3(0.,dy,0.);}`;
+const PANO_P = `if(pano>0.){vec2 dp;float wp;vec3 gp;panoOnda(position,dp,wp,gp);float cp=pano*.6+pano*pano*.4;vec2 op=uPano.xy*cp;float ip=dot(op,dp);if(ip<0.)op-=dp*ip*.85;op+=dp*(uPano.z*cp+max(wp,wp*.35));transformed.xz+=op;transformed.y+=min(.5*dot(op,op)/max(pano,.05),pano*.5);}`;
 function matCorpo(o = {}) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, o));
   m.defines.QL = QL; m.userData.flash = { value: new THREE.Vector4(0, 0, 0, 0) };
@@ -44,15 +48,18 @@ function matCorpo(o = {}) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 mat; varying vec3 vMt; varying vec3 vOp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat; vOp=position;');
+    if (m.userData.pano) { Object.assign(s.uniforms, m.userData.pano); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef PANO\n' + PANO_V + '\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef PANO\nif(pano>0.){vec2 dp;float wp;vec3 gp;panoOnda(position,dp,wp,gp);objectNormal=normalize(objectNormal-gp*sign(dot(objectNormal.xz,dp)+1e-4));}\n#endif').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef PANO\n' + PANO_P + '\n#endif'); }
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vMt; varying vec3 vOp; uniform vec4 uFlash; uniform sampler2D tR;
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 r=texture2D(tR,(i.xy+vec2(37.,17.)*i.z+f.xy+.5)/256.).rg;return mix(r.x,r.y,f.z);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float nA=ns(vOp*22.);
+// grão do tecido e poros só entram na conta onde cabem em um ponto da tela; mais longe, vale a média
+float pxT=max(length(dFdx(vOp)),length(dFdy(vOp))),finoT=1.-smoothstep(.004,.007,pxT),largoT=1.-smoothstep(.022,.036,pxT);
+float nA=.5;if(largoT>0.)nA=mix(.5,ns(vOp*22.),largoT);
 #if QL>0
-float nB=ns(vOp*vec3(190.,120.,190.));
+float nB=.5;if(finoT>0.)nB=mix(.5,ns(vOp*vec3(190.,120.,190.)),finoT);
 #else
 float nB=.5;
 #endif
@@ -71,8 +78,8 @@ reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*hemisphereLights[0].s
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(vMt.y,0.,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if QL>0
-normal=normalize(normal+(vec3(nB,ns(vOp*170.+9.),nA)-.5)*.2*vMt.x);
-{float pn=smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
+if(largoT>0.){float nC=.5;if(finoT>0.)nC=mix(.5,ns(vOp*170.+9.),finoT);normal=normalize(normal+(vec3(nB,nC,nA)-.5)*.2*vMt.x);}
+if(largoT>0.){float pn=largoT*smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}
 #endif`)
       .replace('#include <emissivemap_fragment>', `#ifdef USE_MAP
 totalEmissiveRadiance+=diffuseColor.rgb*vMt.z*smoothstep(.55,.9,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))+uFlash.rgb*uFlash.a;
