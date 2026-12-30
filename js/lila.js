@@ -50,7 +50,7 @@ function nevoa(u) {
 // ----- diamante: o corpo dela vira pedra lapidada e os golpes são de perto -----
 let _dia = null; const matDiamante = () => { if (_dia) return _dia; _dia = new THREE.MeshStandardMaterial({ color: C('#4aa6ec'), emissive: C('#0c4a94'), emissiveIntensity: .22, roughness: .1, metalness: .45, skinning: true, envMapIntensity: 1.5 }); // as faces retas saem da própria luz, sem mudar o modelo
   _dia.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(floor(normal*3.2+.5)+normal*.12);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.55,.85,1.)*pow(1.-abs(normalize(normal).z),3.)*.7;'); }; return _dia; };
-function vesteDiamante(r, sim) { r.g.traverse(o => { if (!o.isSkinnedMesh) return; if (sim) { if (!o._mat0) { o._mat0 = o.material; o.material = matDiamante(); } } else if (o._mat0) { o.material = o._mat0; o._mat0 = null; } }); }
+function vesteDiamante(r, sim) { r.g.traverse(o => { if (!o.isSkinnedMesh || o.userData.junto) return; if (sim) { if (!o._mat0) { o._mat0 = o.material; o.material = matDiamante(); } } else if (o._mat0) { o.material = o._mat0; o._mat0 = null; } }); }
 const socoDia = (r, dmg, emp, giro) => u => { golpe(u, { r, dmg, emp, cor: '#cfefff', fa: 12, ang: giro ? -.4 : .3, fn: e => { if (e.st.slow > 0) dano(e, dmg * .25, u, {}); if (Math.random() < .5) estilhaca(centro(e), QL ? 4 : 2, .8); } }); FX.corte(u, '#bfeeff', r, 1.2, giro ? 0 : pick([.4, -.4])); };
 // ----- pista: um rastro de gelo que cresce atrás do aliado -----
 const PISTA = { n: 92, passo: .62, larg: 1.05, dura: 5 };
