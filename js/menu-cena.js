@@ -56,7 +56,7 @@ function terraco(c) { // o telhado onde a equipe está
   // varal de lâmpadas
   for (const x of [-7.4, 7.6]) c.cx(x, 0, -3.6, .1, 6.6, .1, fe); for (let i = 0; i <= 26; i++) { const t = i / 26, x = lerp(-7.4, 7.6, t), y = 6.55 - Math.sin(t * Math.PI) * .75 - Math.abs(Math.sin(t * Math.PI * 2)) * .0; if (i < 26) c.cx(x + .29, y, -3.6, .6, .018, .018, fe, [0, 0, Math.cos(t * Math.PI) * -.16]); c.S.add(esfera(9), T('#ffd08a', .3, 0, 3.4), { p: [x, y - .12, -3.6], s: [.065, .085, .065] }); }
 }
-const LOJAS = [['menu/lojas/1.jpg', .8], ['menu/lojas/2.jpg', .85], ['menu/lojas/3.jpg', .33]], ANUNCIOS = [1, 2, 3].map(n => [`menu/tampa${n}.jpg`, .7]); // sem as lojas, o telão anuncia as DLCs
+const LOJAS = [['menu/lojas/1.jpg', .8], ['menu/lojas/2.jpg', .85], ['menu/lojas/3.jpg', .33]], ANUNCIOS = [1, 2, 3].map(n => [`menu/dlc${n}.jpg`, .8]); // sem as lojas, o telão anuncia as DLCs
 const fotoTelao = ([u, b]) => new Promise(ok => { const i = new Image(); i.onload = () => ok([i, b]); i.onerror = () => ok(null); i.src = u; });
 let FOTOS_T = null; const fotosTelao = () => FOTOS_T || (FOTOS_T = Promise.all(LOJAS.map(fotoTelao)).then(L => L.some(Boolean) ? L : Promise.all(ANUNCIOS.map(fotoTelao))).then(L => L.filter(Boolean)));
 function telaoLojas(g) { // telão menor, embaixo do telão dos heróis: troca a cada 8 segundos
