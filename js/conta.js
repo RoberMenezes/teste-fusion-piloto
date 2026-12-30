@@ -9,7 +9,7 @@ const Conta = {
   poe(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
   // ----- progresso deste navegador -----
   foto() { const o = {}; try { for (const k of this.CH) { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } } catch (e) { } return JSON.stringify(o); },
-  aplica(t) { let o = {}; try { o = JSON.parse(t) || {}; } catch (e) { } try { for (const k of this.CH) typeof o[k] === 'string' ? localStorage.setItem(k, o[k]) : localStorage.removeItem(k); } catch (e) { } nvMem = this.le('tfpiloto_niveis') || {}; voidMem = 0; clkMem = 0; if (J.modo === 'menu') { const s = salvo(); $('#bCont').hidden = !s; if (s) $('#bCont').textContent = `Continuar da fase ${s.f + 1}`; mostraPlaca(); mostraPlacaG(); atualArv(); } },
+  aplica(t) { let o = {}; try { o = JSON.parse(t) || {}; } catch (e) { } try { for (const k of this.CH) typeof o[k] === 'string' ? localStorage.setItem(k, o[k]) : localStorage.removeItem(k); } catch (e) { } nvMem = this.le('tfpiloto_niveis') || {}; voidMem = 0; clkMem = 0; if (J.modo === 'menu') { pintaMenu(); atualArv(); } },
   guardaEu() { this.poe('tfpiloto_conta', this.eu); },
   // junta dois progressos do mesmo jogador (jogou sem internet em um aparelho e depois em outro): fica o maior de cada coisa; na história, vale a mais recente
   // base é o último progresso que os dois tinham em comum: se só um lado mexeu na história, vale esse lado
@@ -97,7 +97,7 @@ const Conta = {
   },
   ob(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } },
   abre(primeira) { const c = $('#conta'); this.novo = false; $('#cRep').hidden = true; $('#cT').textContent = 'Quem vai jogar?'; $('#cP').textContent = 'Com o mesmo nick e PIN, você continua a sua campanha em qualquer computador ou celular.'; $('#cE').textContent = ''; $('#cOk').textContent = 'Entrar'; $('#cSem').textContent = this.eu ? 'Jogar sem nick' : primeira ? 'Jogar sem nick' : 'Continuar sem nick'; $('#cX').hidden = !this.eu; $('#cPin').value = $('#cPin2').value = ''; $('#cNick').value = ''; c.hidden = false; $('#cNick').focus(); },
-  fecha() { $('#conta').hidden = true; $('#bJog').focus(); }
+  fecha() { $('#conta').hidden = true; $($('#cfg').hidden ? '#mPf' : '#bJog').focus(); }
 };
 {
   const erro = t => { $('#cE').textContent = t; }, F = $('#cForm'), trava = b => { $('#cOk').disabled = $('#cSem').disabled = $('#cX').disabled = b; };
