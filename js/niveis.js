@@ -1,8 +1,15 @@
 // ----- níveis de herói e árvore de habilidades -----
 // Cada 20.000 de dano ou cura que o herói faz vale um nível. Cada nível novo dá pontos para gastar na árvore.
 const XP_NV = 20000, NV_MAX = 75, NV_ARV = 50;
+let nvNovo = null; // escolha feita no menu; só é gravada quando a nova equipe é confirmada
 let nvMem = {}; try { nvMem = JSON.parse(localStorage.getItem('tfpiloto_niveis')) || {}; } catch (e) { }
-const gravaNv = () => { try { localStorage.setItem('tfpiloto_niveis', JSON.stringify(nvMem)); } catch (e) { } };
+const gravaNv = () => { if (nvNovo) return; try { localStorage.setItem('tfpiloto_niveis', JSON.stringify(nvMem)); } catch (e) { } };
+// Novo jogo: levar as habilidades ou começar do zero. No zero, o que foi conquistado fica em tfpiloto_guard (z = quando zerou, n = níveis) e pode voltar no próximo novo jogo
+const lerGuard = () => { try { return JSON.parse(localStorage.getItem('tfpiloto_guard')) || {}; } catch (e) { return {}; } };
+const melhorNv = (...L) => { const r = {}; for (const m of L) for (const i in m || {}) if (m[i] && (!r[i] || (+m[i].xp || 0) > (+r[i].xp || 0))) r[i] = m[i]; return r; };
+const soltaNovo = () => { if (!nvNovo) return; nvNovo = null; try { nvMem = JSON.parse(localStorage.getItem('tfpiloto_niveis')) || {}; } catch (e) { nvMem = {}; } atualArv(); };
+const preparaNovo = zero => { guardaClk(); const tudo = melhorNv(nvMem, lerGuard().n); nvNovo = { zero, tudo }; nvMem = zero ? {} : JSON.parse(JSON.stringify(tudo)); atualArv(); };
+const confirmaNovo = () => { const q = nvNovo; if (!q) return; if (G.est) G.est = null; nvNovo = null; nvMem = q.zero ? {} : JSON.parse(JSON.stringify(q.tudo)); try { const z = q.zero ? Date.now() : +lerGuard().z || 0; if (q.zero || z) localStorage.setItem('tfpiloto_guard', JSON.stringify({ z, n: q.tudo })); } catch (e) { } gravaNv(); atualArv(); };
 const nvDo = id => { let d = nvMem[id]; if (!d || typeof d !== 'object') d = nvMem[id] = { xp: 0, a: {} }; if (!(d.xp >= 0)) d.xp = 0; if (!d.a || typeof d.a !== 'object') d.a = {}; return d; };
 const nvDe = id => Math.min(NV_MAX, 1 + Math.floor(nvDo(id).xp / XP_NV));
 // os pontos são divididos entre os níveis para toda árvore ficar completa exatamente no nível NV_ARV

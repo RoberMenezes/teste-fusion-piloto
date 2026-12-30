@@ -3,7 +3,7 @@
 // O endereço da campanha é calculado a partir do nick e do PIN. O PIN nunca é enviado nem guardado. Regras de acesso do banco: firestore.rules
 const BANCO = { url: 'https://firestore.googleapis.com/v1/projects/teste-fusion-d67cf/databases/(default)/documents', nome: 'projects/teste-fusion-d67cf/databases/(default)/documents', chave: 'AIzaSyClO8AMJk9sanBhzzBGuT6e8YuAmmMKFP8' };
 const Conta = {
-  CH: ['tfpiloto1', 'tfpiloto_niveis', 'tfpiloto_void', 'tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_dlc3', 'tfpiloto_clock'], // só progresso; preferências de imagem e som são do aparelho
+  CH: ['tfpiloto1', 'tfpiloto_niveis', 'tfpiloto_guard', 'tfpiloto_void', 'tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_dlc3', 'tfpiloto_clock'], // só progresso; preferências de imagem e som são do aparelho
   eu: null, est: '', indo: null, ultT: 0, ultB: 0, ultFoto: '',
   le(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   poe(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
@@ -19,6 +19,9 @@ const Conta = {
     if (A.tfpiloto_void) R.tfpiloto_void = A.tfpiloto_void; if (+A.tfpiloto_clock > (+B.tfpiloto_clock || 0)) R.tfpiloto_clock = A.tfpiloto_clock;
     for (const k of ['tfpiloto_dlc', 'tfpiloto_dlc2', 'tfpiloto_dlc3']) if (A[k]) { const x = ob(A[k]), y = ob(B[k]); if (!B[k] || (+x.z || 0) * 10 + (+x.f || 0) > (+y.z || 0) * 10 + (+y.f || 0)) R[k] = A[k]; }
     const x = ob(A.tfpiloto_niveis), y = ob(B.tfpiloto_niveis); for (const i in x) if (!y[i] || (+x[i].xp || 0) > (+y[i].xp || 0) || aNovo && (+x[i].xp || 0) === (+y[i].xp || 0)) y[i] = x[i]; if (Object.keys(y).length) R.tfpiloto_niveis = JSON.stringify(y);
+    const p = ob(A.tfpiloto_guard), q = ob(B.tfpiloto_guard), zp = +p.z || 0, zq = +q.z || 0; // quem recomeçou do zero por último decide os níveis; os do outro lado ficam guardados
+    if (zp !== zq) { const g = zp > zq ? A : B; if (g.tfpiloto_niveis) R.tfpiloto_niveis = g.tfpiloto_niveis; else delete R.tfpiloto_niveis; }
+    if (zp || zq) R.tfpiloto_guard = JSON.stringify({ z: Math.max(zp, zq), n: melhorNv(p.n, q.n, zp < zq ? ob(A.tfpiloto_niveis) : null, zq < zp ? ob(B.tfpiloto_niveis) : null) });
     return JSON.stringify(R);
   },
   // ----- banco -----
@@ -92,7 +95,7 @@ const Conta = {
     $('#tP').textContent = t.join(' '); $('#tA').textContent = (s.e && p ? `Ela substitui a campanha deste jogo, que está na fase ${p.f + 1}. ` : '') + 'Em cada herói fica o maior nível. O jogo antigo não muda.'; $('#traz').hidden = false; $('#tSim').focus();
   },
   traz1() {
-    guardaClk(); if (G.est) G.est = null; const o = this.original(), aqui = this.foto(), a = JSON.parse(o), b = JSON.parse(aqui); this.poe('tfpiloto_antes', aqui); if (!a.tfpiloto1 && b.tfpiloto1) a.tfpiloto1 = b.tfpiloto1;
+    guardaClk(); if (G.est) G.est = null; const o = this.original(), aqui = this.foto(), a = JSON.parse(o), b = JSON.parse(aqui); this.poe('tfpiloto_antes', aqui); if (!a.tfpiloto1 && b.tfpiloto1) a.tfpiloto1 = b.tfpiloto1; if (b.tfpiloto_guard) a.tfpiloto_guard = b.tfpiloto_guard;
     this.aplica(this.junta(JSON.stringify(a), aqui, true)); this.marca('trouxe'); if (this.eu) { this.eu.em = Date.now(); this.guardaEu(); this.salva(); }
   },
   ob(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } },

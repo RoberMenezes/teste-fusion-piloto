@@ -47,3 +47,6 @@ body:has(#menu:not([hidden])) #bFundo{display:none}
 .m-top{left:calc(var(--u)*12);right:calc(var(--u)*12);top:calc(var(--u)*66);flex-wrap:wrap}.m-top #mPf{position:absolute;right:0;top:calc(var(--u)*-52);max-width:calc(var(--u)*130)}.m-fila{flex-direction:column;align-items:stretch;bottom:calc(var(--u)*16);gap:calc(var(--u)*7)}.m-car,.m-car.ab,.m-car.dob{flex:none}.m-car:not(.d) .m-cx{min-height:var(--b)}#menu .m-pl h2{font-size:calc(var(--u)*16)}.m-lb .bt{padding:0 calc(var(--u)*14)}}
 @media(prefers-reduced-motion:reduce){#menu{--m:.01s}}
 @media(max-height:520px){#cfg .painel{width:min(640px,100%);padding:12px 20px;gap:8px}#cfg h2{font-size:26px}#cfg #quaP{max-width:none;margin-top:4px;font-size:14px;min-height:0}#cfg legend{margin-bottom:3px}#cfg .m-l{gap:6px 10px}#cfg .m-l .bt,#cfg #bFps{padding:0 12px;font-size:16px;min-height:42px}}
+/* novo jogo: levar as habilidades ou começar do zero */
+#apaga .painel{width:min(440px,100%)}#aH{color:var(--m,#a7adb8);font-size:16px}
+@media(max-height:520px){#apaga .painel{width:min(680px,100%);grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:16px 20px;gap:10px}#apaga h2,#apaga p{grid-column:1/-1}}
