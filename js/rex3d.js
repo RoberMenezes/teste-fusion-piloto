@@ -5,7 +5,7 @@
 HEROIS3D.gelcrex = { tarde: 1, bicho: 1 };
 async function carregaBicho(id, alta) {
   const k = id + (alta ? '-alta' : '-leve'), P = 'modelos3d/' + id;
-  if (!M3D[k]) { const [g, cor, rel] = await Promise.all([baixa3d(k), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1), alta ? leImagem(P + '-relevo.jpg') : null]); M3D[k] = preparaBicho(g, { cor, rel }); }
+  if (!M3D[k]) { const [g, cor, rel] = await Promise.all([baixa3d(k, 1), leImagem(P + (alta ? '-cor.jpg' : '-cor-leve.jpg'), 1, alta, 1), alta ? leImagem(P + '-relevo.jpg', 0, alta, 1) : null]); M3D[k] = preparaBicho(g, { cor, rel }); }
   M3D[id] = M3D[k];
 }
 function preparaBicho(g, tex) {

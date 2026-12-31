@@ -6,6 +6,8 @@ História, personagens e ideia do jogo: do autor da HQ Teste Fusion. Os cenário
 
 ## Modelos e movimentos
 
+No jogo, a forma e as pinturas de cada personagem vão juntas em `corpos/<nome>-alta.glb` e `corpos/<nome>-leve.glb`, sem alteração. A tabela usa os nomes dos arquivos originais.
+
 | O que é | Onde está | Autor | Link | Licença |
 |---|---|---|---|---|
 | Corpo, olhos e cabelo do Fern | `modelos3d/fern-alta.glb`, `modelos3d/fern-leve.glb` | Quaternius | https://quaternius.itch.io/universal-base-characters | CC0 1.0 |

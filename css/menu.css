@@ -50,3 +50,8 @@ body:has(#menu:not([hidden])) #bFundo{display:none}
 /* novo jogo: levar as habilidades ou começar do zero */
 #apaga .painel{width:min(440px,100%)}#aH{color:var(--m,#a7adb8);font-size:16px}
 @media(max-height:520px){#apaga .painel{width:min(680px,100%);grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:16px 20px;gap:10px}#apaga h2,#apaga p{grid-column:1/-1}}
+/* aviso de versão nova */
+#nova{position:absolute;left:max(var(--mg),env(safe-area-inset-left));top:calc(var(--u)*48);display:flex;align-items:center;gap:calc(var(--u)*20);max-width:calc(var(--u)*760);padding:calc(var(--u)*10) calc(var(--u)*10) calc(var(--u)*10) calc(var(--u)*24);background:#0d0f13e0;border-radius:calc(var(--u)*6)}
+#menu #nova p{font-size:max(14px,var(--u)*28);line-height:1.25;color:#e3e6ec;font-variant-numeric:tabular-nums}#menu #nova button{flex:none;border:0;border-radius:calc(var(--u)*6);background:var(--a);color:#0d0f13;font-weight:700;font-size:max(15px,var(--u)*30);line-height:1;min-height:max(40px,var(--u)*62);padding:0 max(14px,var(--u)*26)}#menu #nova button:disabled{opacity:.45;cursor:default}
+@media(max-width:1100px),(max-height:520px){#nova{top:calc(var(--u)*64);max-width:calc(var(--u)*330);gap:10px;padding:5px 5px 5px 12px}#menu #nova p{font-size:max(13px,var(--u)*13)}#menu #nova button{min-height:44px;padding:0 14px;font-size:max(14px,var(--u)*15)}}
+@media(orientation:portrait) and (max-width:900px){#nova{top:calc(var(--u)*122)}}

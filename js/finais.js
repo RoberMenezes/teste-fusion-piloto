@@ -545,7 +545,7 @@ const elenco = f => {
   if (f === 3 && L.length > falta()) { const u = L.find(q => q.id === 'clock'); if (u) o.clock = tira(u); } for (const p of P) if (!o[p]) o[p] = tira(L[0]); if (f === 3 && !o.clock) o.clock = L[0] || G.her.find(u => u.id === 'clock'); return o;
 };
 FN.monta = async f => {
-  FN.limpaVista = null; FN.pedra = null; await carregaTarde3d(); const n = ['neal', 'zuckie', 'arauto', 'espectro', 'void'][f], x = (await baixa3d(n + (QL > 0 ? '-alta' : '-leve'))), F = x.d.extras.filmes; CLX = {}; if (F) for (const k in F) CLX[k] = F[k] && F[k].n ? { n: F[k].n, r: Float32Array.from(x.a(F[k].r), v => v / 32767), p: x.a(F[k].p) } : F[k];
+  FN.limpaVista = null; FN.pedra = null; await carregaCampanha3d(); const n = ['neal', 'zuckie', 'arauto', 'espectro', 'void'][f], x = (await baixa3d(n + (QL > 0 ? '-alta' : '-leve'))), F = x.d.extras.filmes; CLX = {}; if (F) for (const k in F) CLX[k] = F[k] && F[k].n ? { n: F[k].n, r: Float32Array.from(x.a(F[k].r), v => v / 32767), p: x.a(F[k].p) } : F[k];
   montaFase(f); if (f === 3) chegaClock(); FX.limpar(); FN.papel = elenco(f); Cine.at = null; Cine.L = []; G.ativo = false; G.ctrl = null; for (const u of G.us) u.fixo = true; Object.assign(FN, { h: 1 / 30, hr: 1 / 30, pas: [], i: 0, T: 0, t0: 0, D: 0 });
 };
 FN.quadro = dt => {
@@ -618,7 +618,7 @@ return { tremEst, fazT: () => fazTrem(null, 1), fatiaCena, termina: () => termin
   // na carga da fase, antes de montar a luta; uma vez por fase enquanto o jogo está aberto
   async adianta(f) {
     const k = f + '.' + QL; if (ADIANTOU[k]) return; ADIANTOU[k] = 1; const eq = [...J.eq], toca = Som.toca; FN.desfaz = []; FN.lider = eq[3]; Som.toca = () => { };
-    const n = ['neal', 'zuckie', 'arauto', 'espectro', 'void'][f]; try { if (!f) pintaTrem(); await carregaTarde3d(); await baixa3d(n + (QL > 0 ? '-alta' : '-leve')); FN.seco = 1; emParalelo(2); await FN['cena' + f](); fatiaCena(); ensaia(f, 1); } catch (e) { console.error(e); } finally { FN.seco = 0; emParalelo(0); Som.toca = toca; J.eq = eq; for (const x of FN.desfaz) x(); R.localClippingEnabled = false; FN.L = []; FN.pas = []; FN.limpaVista = null; }
+    const n = ['neal', 'zuckie', 'arauto', 'espectro', 'void'][f]; try { if (!f) pintaTrem(); await carregaCampanha3d(); await baixa3d(n + (QL > 0 ? '-alta' : '-leve')); FN.seco = 1; emParalelo(2); await FN['cena' + f](); fatiaCena(); ensaia(f, 1); } catch (e) { console.error(e); } finally { FN.seco = 0; emParalelo(0); Som.toca = toca; J.eq = eq; for (const x of FN.desfaz) x(); R.localClippingEnabled = false; FN.L = []; FN.pas = []; FN.limpaVista = null; }
   },
   // some a luta, monta a cena, toca e chama fim(); se algo faltar, devolve falso e o jogo segue pelo caminho de sempre
   async vive(f, fim) {

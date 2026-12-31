@@ -6,7 +6,7 @@ let REP = false; // verdade enquanto repete aqui algo que aconteceu no jogo de o
 const NET = { on: false, host: false, jogo: false, f: 0, ev: [], rel: [], cs: new Map(), gente: [], fase: '', slot: 0, peer: null, c: null, n: 0 };
 const r2 = x => Math.round(x * 100) / 100, slotDe = u => ((u.lado ^ NET.f) << 2) + u.vaga, noSlot = s => G.eq && G.eq[(s >> 2 & 1) ^ NET.f][s & 3], num = (x, d = 0) => Number.isFinite(x) ? x : d, nickR = t => String(t || 'Jogador').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20) || 'Jogador', idOk = id => TODOS_PV().includes(id);
 document.body.insertAdjacentHTML('beforeend', `<section id="pvB" class="tl" hidden><h2>Jogar online</h2><p id="ntT" aria-live="polite"></p><div class="bts"><button class="bt pri" id="ntR" hidden>Tentar de novo</button><button class="bt" id="ntC" hidden>Jogar contra o computador</button><button class="bt" id="ntX">Cancelar</button></div></section><div id="ntS" hidden><div></div><b aria-live="polite"></b><div></div><button class="bt mi" id="ntV">Sair da sala</button></div>`);
-const telaRede = (t, erro) => { $('#menu').hidden = $('#pvG').hidden = $('#pvpR').hidden = $('#selecao').hidden = true; $('#pvB').hidden = false; $('#ntT').textContent = t; $('#ntR').hidden = $('#ntC').hidden = !erro; $('#ntX').textContent = erro ? 'Voltar' : 'Cancelar'; };
+let telaRede = (t, erro) => { $('#menu').hidden = $('#pvG').hidden = $('#pvpR').hidden = $('#selecao').hidden = true; $('#pvB').hidden = false; $('#ntT').textContent = t; $('#ntR').hidden = $('#ntC').hidden = !erro; $('#ntX').textContent = erro ? 'Voltar' : 'Cancelar'; };
 const codigoRede = () => { try { return Conta.limpo(localStorage.getItem('tfpiloto_time') || '').slice(0, 20); } catch (e) { return ''; } };
 
 // ----- achar uma sala -----

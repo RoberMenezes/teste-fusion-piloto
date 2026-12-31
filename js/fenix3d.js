@@ -3,7 +3,7 @@
 // O corpo vem pronto de modelos3d/fenix-*: antes ela era montada pena por pena na hora da transformação, e isso parava o jogo.
 // Tamanho, vida, golpes e alcance continuam em dlc3-herois.js. As mini fênix usam o corpo pequeno antigo, e sem o arquivo a grande também.
 HEROIS3D.fenix = { tarde: 1, bicho: 1 };
-{ const f = carregaBicho; carregaBicho = async (id, alta) => { if (id !== 'fenix') return f(id, alta); const [, pena] = await Promise.all([f(id, alta), leImagem('modelos3d/fenix-pena' + (alta ? '' : '-leve') + '.png', 1)]), M = M3D[id + (alta ? '-alta' : '-leve')]; pena.wrapS = pena.wrapT = THREE.ClampToEdgeWrapping; if (M.tex.pena) pena.dispose(); else M.tex.pena = pena; for (const k in M.geos) M.geos[k].boundingSphere = new THREE.Sphere(v3(0, 1.3, 0), 3.4); }; }
+{ const f = carregaBicho; carregaBicho = async (id, alta) => { if (id !== 'fenix') return f(id, alta); const [, pena] = await Promise.all([f(id, alta), leImagem('modelos3d/fenix-pena' + (alta ? '' : '-leve') + '.png', 1, alta, 1)]), M = M3D[id + (alta ? '-alta' : '-leve')]; pena.wrapS = pena.wrapT = THREE.ClampToEdgeWrapping; if (M.tex.pena) pena.dispose(); else M.tex.pena = pena; for (const k in M.geos) M.geos[k].boundingSphere = new THREE.Sphere(v3(0, 1.3, 0), 3.4); }; }
 MODELO.fenixAntiga = MODELO.fenix;
 let _chamaPele = null; // o mesmo fogo de matChama, preso aos ossos: uma peça só em vez de quarenta
 const matChamaPele = () => _chamaPele || (_chamaPele = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, skinning: true, uniforms: matChama().uniforms, fragmentShader: matChama().fragmentShader,
