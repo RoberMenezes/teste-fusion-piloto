@@ -132,18 +132,6 @@ function vista(k) {
   const rt = new (R.capabilities.isWebGL2 ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget)(768, 960, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); s.updateMatrixWorld(true); R.setRenderTarget(rt); R.clear(); R.render(s, q); R.setRenderTarget(null);
   if (o.rigs) for (const r of o.rigs) { s.remove(r.g); solta(r); } s.traverse(x => { if (x.geometry && !Object.values(GEO).includes(x.geometry)) x.geometry.dispose(); if (x.material && x.material.dispose) x.material.dispose(); }); s.environment.dispose(); return VISTA[k] = rt.texture;
 }
-// ----- portal: janela para outra dimensão, com borda de energia -----
-function portalDim(r, cor, mapa, escuro = 0) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { tR: TEX_R, t: { value: rnd(20) }, ab: { value: 0 }, c: { value: C(cor) }, map: { value: mapa || null }, tm: { value: mapa ? 1 : 0 }, es: { value: escuro } },
-    vertexShader: 'varying vec2 u;varying vec3 vd;void main(){u=(uv*2.-1.)*1.5;vec4 w=modelMatrix*vec4(position,1.);vd=transpose(mat3(modelMatrix))*(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'varying vec2 u;varying vec3 vd;uniform float t,ab,tm,es;uniform vec3 c;uniform sampler2D map;' + ruido() + `void main(){float r=length(u),a=atan(u.y,u.x);vec2 d=u/max(r,.001);float n=fbm(d*2.6+vec2(t*.35,-t*.22)),m=fbm(d*5.2-vec2(t*.6,t*.4)+r*3.);float R=max(.001,ab)*(.93+.12*(n-.45));float f=r-R;if(f>.5*ab)discard;
-float g=a+r*2.6-t*1.1;float fio=fbm(vec2(cos(g),sin(g))*3.4+r*4.);float dentro=smoothstep(.012,-.03,f);vec2 pr=vd.xy/max(abs(vd.z),.35)*.16;float bo=smoothstep(-.34,0.,f);vec2 q=u*mat2(cos(bo*.7),sin(bo*.7),-sin(bo*.7),cos(bo*.7));vec2 k=clamp(.5+q/max(ab,.2)*.42+clamp(pr,-.14,.14)+(vec2(n,m)-.45)*.05*bo,.01,.99);
-vec3 z=mix(c*.05*fio,texture2D(map,k).rgb*1.15,tm);z*=1.-.65*bo;z=mix(z,c*fio*2.,bo*bo*.75*(1.-es));
-float an=exp(-abs(f)*26.)*(.55+1.3*n),ch=exp(-max(f,0.)*9.)*smoothstep(.36,.75,m+.28*n)*step(0.,f);vec3 br=mix(c,vec3(1.,.95,.86),clamp(an*an*.6,0.,1.));vec3 o=z*dentro+br*an*2.6+c*ch*1.25*(1.-es*.7);float al=max(dentro,clamp(an*1.3+ch*.75,0.,1.));
-if(es>.5){float fm=smoothstep(.42,.7,m)*exp(-abs(f-.06)*7.);o=mix(o,vec3(.004,.003,.002),fm*.85*(1.-an));al=max(al,fm*.9);}
-gl_FragColor=vec4(o,al*smoothstep(0.,.08,ab));}` });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(r * 3, r * 3 * 1.18), m); o.renderOrder = 4; o.userData = { ab: 1, r, passo(dt) { m.uniforms.t.value += dt; m.uniforms.ab.value = damp(m.uniforms.ab.value, o.userData.ab, 3.4, dt); o.visible = m.uniforms.ab.value > .01; } }; return o;
-}
 // ===== Os inimigos =====
 const ESP = (m, h, d, L, w, lam, cabo, guarda, curva = 0) => { // espada presa na mão
   const D = v3(...d).normalize(), q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), D), at = k => { const p = v3(...h).addScaledVector(D, k); return [p.x, p.y, p.z]; };
