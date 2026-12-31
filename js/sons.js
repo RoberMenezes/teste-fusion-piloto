@@ -71,9 +71,23 @@ const FUNDOS = { abismo: .27, cidade: .66, gelo: .42, masmorra: .44, metro: .47,
 const NIVEL_BASE = Object.assign({}, NIVEL_SOM);
 for (const n in REAIS) if (REAIS[n][2]) GRAVADOS[n] = { base: [REAIS[n][2]] };
 Object.assign(Som, {
+  // Pacotes de sons (sons/pacote-*.wav): um WAV com todas as gravações em fila e a lista no bloco "idx ". O "extra" só o computador baixa.
+  // Os sons soltos e o programa que junta ficam em guardado/sons-soltos/.
+  pacs: {},
+  pacote(k) {
+    const pega = () => fetch('sons/pacote-' + k + '.wav').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { const v = new DataView(b), n = v.getUint32(40, true); return { b, L: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 44, n))), d: 52 + n }; });
+    return this.pacs[k] || (this.pacs[k] = pega().catch(() => new Promise(r => setTimeout(r, 1500)).then(pega)));
+  },
+  leSom(nome, k) {
+    return this.pacote(k).then(({ b, L, d }) => {
+      const [tx, i, n] = L[nome], w = new Uint8Array(44 + n), v = new DataView(w.buffer), e = (o, t) => { for (let j = 0; j < 4; j++) w[o + j] = t.charCodeAt(j); };
+      e(0, 'RIFF'); v.setUint32(4, 36 + n, true); e(8, 'WAVE'); e(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, tx, true); v.setUint32(28, tx * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); e(36, 'data'); v.setUint32(40, n, true);
+      w.set(new Uint8Array(b, d + i, n), 44); return new Promise((ok, ruim) => { this.ctx.decodeAudioData(w.buffer, ok, ruim); });
+    });
+  },
   leArq(url) { return fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, ruim) => { this.ctx.decodeAudioData(b, ok, ruim); })); },
-  carregaReais() { for (const n in REAIS) { const [q, f, b] = REAIS[n], L = []; for (let i = 1; i <= (CELULAR ? Math.min(q, n === 'passo' ? 4 : 2) : q); i++) L.push(this.leArq('sons/r-' + n + '-' + i + '.wav').catch(() => null)); Promise.all(L).then(B => { B = B.filter(x => x); if (!B.length) return; this.bufs[n] = B; VARIA[n] = B.length; NIVEL_SOM[n] = NIVEL_BASE[b || n] * f; }); } },
-  carrega() { this.carregaReais(); for (const n in GRAVADOS) { const g = GRAVADOS[n]; if (!g.arq) continue; NIVEL_SOM[n] = g.v; for (let i = 1; i <= g.n; i++) this.leArq('sons/' + g.arq + (g.n > 1 ? i : '') + '.wav').then(b => { (this.bufs[n] || (this.bufs[n] = [])).push(b); VARIA[n] = this.bufs[n].length; }).catch(() => { }); } Voz.carrega(); },
+  carregaReais() { for (const n in REAIS) { const [q, f, b] = REAIS[n], L = [], m = n === 'passo' ? 4 : 2; for (let i = 1; i <= (CELULAR ? Math.min(q, m) : q); i++) L.push(this.leSom('r-' + n + '-' + i, i > m ? 'extra' : 'base').catch(() => null)); Promise.all(L).then(B => { B = B.filter(x => x); if (!B.length) return; this.bufs[n] = B; VARIA[n] = B.length; NIVEL_SOM[n] = NIVEL_BASE[b || n] * f; }); } },
+  carrega() { this.carregaReais(); for (const n in GRAVADOS) { const g = GRAVADOS[n]; if (!g.arq) continue; NIVEL_SOM[n] = g.v; for (let i = 1; i <= g.n; i++) this.leSom(g.arq + (g.n > 1 ? i : ''), 'base').then(b => { (this.bufs[n] || (this.bufs[n] = [])).push(b); VARIA[n] = this.bufs[n].length; }).catch(() => { }); } Voz.carrega(); },
   bufs: {}, vozes: 0, lp: null,
   prepara() { // depois do primeiro toque na tela, faz os sons aos poucos, sem travar o jogo
     if (this.pronto || !this.ctx) return; this.pronto = 1; const c = this.ctx; this.conv = c.createConvolver(); const E = Onda.eco(), n = E[0].length * c.sampleRate / SR | 0, B = c.createBuffer(2, n, c.sampleRate); E.forEach((a, j) => { const D = B.getChannelData(j); for (let i = 0; i < n; i++) { const x = i * SR / c.sampleRate, k = x | 0; D[i] = (a[k] || 0) + ((a[k + 1] || 0) - (a[k] || 0)) * (x - k); } }); /* o eco exige a mesma taxa do aparelho */ this.conv.buffer = B; this.env = c.createGain(); this.env.gain.value = .16; this.env.connect(this.conv); this.conv.connect(this.out);
